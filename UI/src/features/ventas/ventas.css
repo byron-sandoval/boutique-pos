@@ -168,7 +168,8 @@
 .venta-acciones { display: flex; align-items: center; gap: 8px; }
 .venta-acciones > .venta-cobrar { flex: 1; min-height: 39px; background: #087747; color: #fff; }
 .venta-acciones > .venta-cobrar:hover { background: #075d39; }
-.venta-caja-requerida { color: var(--panel-text-secondary); font-size: 12px; }
+.venta-caja-requerida { color: var(--panel-text-secondary); font-size: 13px; text-align: center; }
+.venta-caja-requerida .text-link { font-size: inherit; }
 .venta-dialogo, .venta-aviso { padding: 16px; }
 .business-dialog.venta-cobro { width: min(430px, calc(100vw - 24px)); }
 .venta-cobro .business-dialog-heading { padding-block: 13px; }

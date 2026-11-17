@@ -46,7 +46,7 @@ export function TicketVenta({ venta, emisor, cliente, productos }: DatosTicket) 
       <div><dt>IVA</dt><dd>{dinero.format(venta.iva)}</dd></div>
       <div className="ticket-venta-total"><dt>Total</dt><dd>{dinero.format(venta.total)}</dd></div>
       <div><dt>Efectivo recibido</dt><dd>{dinero.format(venta.importeRecibido)}</dd></div>
-      <div><dt>Vuelto</dt><dd>{dinero.format(venta.cambio)}</dd></div>
+      <div><dt>Cambio</dt><dd>{dinero.format(venta.cambio)}</dd></div>
     </dl>
   </article>, document.body)
 }

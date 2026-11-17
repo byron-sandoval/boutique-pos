@@ -260,8 +260,8 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
           </span>
         </label>
         <div className="venta-cobro-campo">
-          <span>Vuelto (C$)</span>
-          <output className="venta-cobro-monto venta-cobro-vuelto" aria-label="Vuelto en córdobas">
+          <span>Cambio (C$)</span>
+          <output className="venta-cobro-monto venta-cobro-vuelto" aria-label="Cambio en córdobas">
             <span className="venta-cobro-icono"><Coins size={20} aria-hidden="true" /></span>
             <strong>{vuelto === null ? '—' : montoDecimal.format(vuelto / 100)}</strong>
           </output>
@@ -280,7 +280,7 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
       <div className="venta-dialogo">
         <div className="venta-totales">
           <div><span>Total cobrado</span><strong>{moneda.format(venta.total)}</strong></div>
-          <div><span>Vuelto</span><strong>{moneda.format(venta.cambio)}</strong></div>
+          <div><span>Cambio</span><strong>{moneda.format(venta.cambio)}</strong></div>
         </div>
         <div className="venta-acciones venta-selector-acciones">
           <Button variant="outline" onClick={() => setTicket(null)}>Nueva venta</Button>

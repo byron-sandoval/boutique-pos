@@ -1,8 +1,8 @@
 .top-products-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; list-style: none; padding: 20px 16px 18px; margin: 0; flex: 1; align-items: start; }
 .top-products-grid > li { min-width: 0; height: 100%; }
 .top-product-card { display: flex; flex-direction: column; height: 100%; min-width: 0; padding-bottom: 8px; border: 1px solid #ece6eb; border-radius: 8px; background: #faf7f9; }
-.top-product-media { position: relative; aspect-ratio: 1 / 1.05; }
-.top-product-media img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px 8px 0 0; }
+.top-product-media { position: relative; flex: 0 0 auto; aspect-ratio: 6 / 5; }
+.top-product-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; border-radius: 8px 8px 0 0; }
 .top-product-rank { position: absolute; top: -6px; left: -5px; display: grid; place-items: center; width: 23px; height: 23px; border-radius: 50%; font-size: 12px; font-weight: 650; color: #312a24; border: 2px solid #fff; }
 .rank-1 { background: #f0d57d; }.rank-2 { background: #dce1e5; }.rank-3 { background: #cfa586; }
 .top-product-details { padding: 10px 8px 8px; flex: 1; }
