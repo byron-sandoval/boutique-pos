@@ -1,4 +1,5 @@
 import { api } from '@/api'
+import { informarStockActualizado } from '@/features/inventario/data'
 import { listarPaginas } from '@/api/paginas'
 import type { Page } from '@/features/empresa/model'
 
@@ -54,8 +55,10 @@ export function obtenerCompra(id: number, signal: AbortSignal) {
   return api<Compra>(`ingresos/${id}`, { signal })
 }
 
-export function registrarCompra(datos: CompraRequest) {
-  return api<{ noDocumento: string; total: number }>('ingresos', {
+export async function registrarCompra(datos: CompraRequest) {
+  const compra = await api<{ noDocumento: string; total: number }>('ingresos', {
     method: 'POST', body: JSON.stringify(datos), readConflictDetail: true,
   })
+  informarStockActualizado()
+  return compra
 }
