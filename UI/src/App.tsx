@@ -4,6 +4,7 @@ import { logout } from './auth/session'
 import type { Session } from './auth/session'
 import { useSession } from './auth/use-session'
 import { Categorias } from './features/categorias/Categorias'
+import { CajaPage } from './features/caja/CajaPage'
 import { HistorialComprasPage } from './features/compras/HistorialComprasPage'
 import { RegistrarCompraPage } from './features/compras/RegistrarCompraPage'
 import { ExistenciasPage } from './features/inventario/ExistenciasPage'
@@ -13,6 +14,8 @@ import { MonedasPage } from './features/monedas/MonedasPage'
 import { ProductosPage } from './features/productos/ProductosPage'
 import { VariantesPage } from './features/productos/VariantesPage'
 import { UnidadesMedidaPage } from './features/productos/UnidadesMedidaPage'
+import { ProveedoresPage } from './features/proveedores/ProveedoresPage'
+import { NuevaVentaPage } from './features/ventas/NuevaVentaPage'
 import { empresaService } from './features/empresa/data'
 import { useRemote } from './features/empresa/hooks'
 import { Button } from './components/ui/button'
@@ -60,6 +63,8 @@ function PanelAutenticado({ session }: { session: Session }) {
     {actionError && <p role="alert" className="notice error">{actionError}</p>}
     {!page ? <div className="module-placeholder"><h1>Esta página no está disponible</h1><p>Comprueba la dirección y los permisos de tu cuenta.</p><PanelLink className="text-link" href="/inicio">Volver al inicio</PanelLink></div>
       : path === '/inicio' ? <DashboardPage name={session.name} />
+      : path === '/caja' ? <CajaPage />
+      : path === '/ventas/nueva' ? <NuevaVentaPage />
       : path === '/configuracion/empresa' ? <EmpresaPage onNombreGuardado={setNombreGuardado} />
       : path === '/configuracion/sucursales' ? <SucursalesPage />
       : path === '/configuracion/monedas' ? <MonedasPage />
@@ -69,6 +74,7 @@ function PanelAutenticado({ session }: { session: Session }) {
       : path === '/productos/unidades' ? <UnidadesMedidaPage puedeEditar={session.roles.includes('ADMIN')} />
       : path === '/compras/nueva' ? <RegistrarCompraPage />
       : path === '/compras' ? <HistorialComprasPage />
+      : path === '/proveedores' ? <ProveedoresPage />
       : path === '/inventario' ? <ExistenciasPage key="existencias" puedeEditar={session.roles.includes('ADMIN')} />
       : path === '/inventario/alertas' ? <ExistenciasPage key="alertas" soloAlertas puedeEditar={false} />
       : <ModulePlaceholder title={page.label} />}

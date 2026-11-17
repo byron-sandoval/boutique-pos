@@ -1,0 +1,38 @@
+.venta-ticket { display: none; }
+
+@page ticket-venta {
+  margin: 0;
+}
+
+@media print {
+  body:has(> .venta-ticket) { margin: 0; background: #fff; }
+  body:has(> .venta-ticket) > :not(.venta-ticket) { display: none !important; }
+
+  .venta-ticket {
+    page: ticket-venta;
+    display: block;
+    box-sizing: border-box;
+    width: 72mm;
+    max-width: 100%;
+    margin-inline: auto;
+    padding: 3mm 1.5mm 5mm;
+    background: #fff;
+    color: #000;
+    font: 10pt/1.35 system-ui, sans-serif;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .venta-ticket header { text-align: center; }
+  .venta-ticket header img { max-width: 30mm; max-height: 17mm; object-fit: contain; margin: 0 auto 2mm; }
+  .venta-ticket header h1 { margin: 0 0 1mm; font-size: 13pt; font-weight: 700; }
+  .venta-ticket p, .venta-ticket dl, .venta-ticket dd { margin: 0; }
+  .ticket-venta-datos { margin-block: 2mm; padding-block: 2mm; border-block: 1px dashed #555; }
+  .ticket-venta-productos { width: 100%; border-collapse: collapse; text-align: left; }
+  .ticket-venta-productos :is(th, td) { padding: 1mm 0; vertical-align: top; }
+  .ticket-venta-productos tr { break-inside: avoid; }
+  .ticket-venta-productos :is(th, td):last-child { padding-inline-start: 2mm; text-align: right; white-space: nowrap; }
+  .ticket-venta-productos small { display: block; font-size: 9pt; }
+  .ticket-venta-totales { padding-top: 2mm; border-top: 1px dashed #555; break-inside: avoid; }
+  .ticket-venta-totales div { display: flex; justify-content: space-between; gap: 2mm; }
+  .ticket-venta-total { margin-block: 1mm; font-size: 12pt; font-weight: 700; }
+}
