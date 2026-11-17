@@ -2,6 +2,7 @@ package com.boutique.backend.venta.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -24,6 +25,8 @@ import com.boutique.backend.shared.exception.RecursoNoEncontradoException;
 import com.boutique.backend.usuario.entity.Usuario;
 import com.boutique.backend.usuario.repository.UsuarioRepository;
 import com.boutique.backend.venta.dto.DetalleVentaRequest;
+import com.boutique.backend.venta.dto.ResumenInicioResponse;
+import com.boutique.backend.venta.dto.VentaConfiguracionResponse;
 import com.boutique.backend.venta.dto.VentaRequest;
 import com.boutique.backend.venta.dto.VentaResponse;
 import com.boutique.backend.venta.dto.VentaResumenResponse;
@@ -70,6 +73,23 @@ public class VentaService {
     private final CalculadoraVenta calculadora;
     private final VentaMapper ventaMapper;
     private final DetalleVentaMapper detalleMapper;
+
+    public VentaConfiguracionResponse configuracion() {
+        Sucursal sucursal = usuarioActual().getSucursal();
+        var empresa = sucursal.getEmpresa();
+        Moneda moneda = monedaRepository.findByCodigoIgnoreCaseAndActivoTrue("NIO")
+            .orElseThrow(() -> new ConflictoException("Activa la moneda Córdoba (NIO) para registrar ventas."));
+        var emisor = new VentaConfiguracionResponse.Emisor(empresa.getNombre(), empresa.getRuc(), empresa.getLogoUrl(),
+            sucursal.getDireccion(), sucursal.getTelefono() == null ? empresa.getTelefono() : sucursal.getTelefono());
+        return new VentaConfiguracionResponse(sucursal.getId(), moneda.getId(), empresa.getPorcentajeIva(), emisor);
+    }
+
+    public ResumenInicioResponse resumenInicio(@NotNull LocalDate desde, @NotNull LocalDate hasta, EstadoVenta estado) {
+        Usuario usuario = usuarioActual();
+        Long usuarioPermitido = administradorConsulta(usuario) ? null : usuario.getId();
+        return ResumenInicio.consultar(ventaRepository, detalleRepository, clienteRepository, usuario.getSucursal().getId(),
+            usuarioPermitido, desde, hasta, estado);
+    }
 
     public Page<VentaResumenResponse> listar(@Positive Long sucursalId, @Positive Long sesionCajaId,
         EstadoVenta estado, @NotNull Pageable pageable) {
@@ -126,6 +146,9 @@ public class VentaService {
         }
         var calculo = calculadora.calcular(request.detalles(), variantes, tipoCambio,
             sucursal.getEmpresa().getPorcentajeIva(), request.metodoPago(), request.importeRecibido());
+        if (request.totalEsperado() != null && request.totalEsperado().compareTo(calculo.total()) != 0) {
+            throw new ConflictoException("El total cambió. Revisa los precios y el importe antes de volver a cobrar.");
+        }
 
         // El orden por variante es estable. Todos los cambios se revierten si cualquier paso falla.
         cantidades.forEach((varianteId, cantidad) -> stockService.retirar(varianteId, sucursal.getId(), cantidad));

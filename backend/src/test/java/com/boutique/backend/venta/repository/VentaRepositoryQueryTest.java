@@ -7,6 +7,7 @@ import com.boutique.backend.venta.entity.Devolucion;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.parser.PartTree;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -24,6 +25,8 @@ class VentaRepositoryQueryTest {
     }
 
     static Stream<String> consultas() {
-        return Stream.of(DetalleVentaRepository.class.getDeclaredMethods()).map(method -> method.getName());
+        return Stream.of(DetalleVentaRepository.class.getDeclaredMethods())
+            .filter(method -> !method.isAnnotationPresent(Query.class))
+            .map(method -> method.getName());
     }
 }

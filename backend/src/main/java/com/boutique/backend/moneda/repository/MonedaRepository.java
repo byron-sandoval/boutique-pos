@@ -15,6 +15,8 @@ public interface MonedaRepository extends JpaRepository<Moneda, Long> {
 
     boolean existsByCodigoIgnoreCase(String codigo);
 
+    Optional<Moneda> findByCodigoIgnoreCaseAndActivoTrue(String codigo);
+
     boolean existsByCodigoIgnoreCaseAndIdNot(String codigo, Long id);
 
     Page<Moneda> findByActivo(boolean activo, Pageable pageable);

@@ -1,8 +1,11 @@
 package com.boutique.backend.venta.controller;
 
 import java.net.URI;
+import java.time.LocalDate;
 
+import com.boutique.backend.venta.dto.ResumenInicioResponse;
 import com.boutique.backend.venta.dto.VentaAnulacionRequest;
+import com.boutique.backend.venta.dto.VentaConfiguracionResponse;
 import com.boutique.backend.venta.dto.VentaRequest;
 import com.boutique.backend.venta.dto.VentaResponse;
 import com.boutique.backend.venta.dto.VentaResumenResponse;
@@ -15,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,6 +39,19 @@ public class VentaController {
 
     private final VentaService ventaService;
     private final VentaAnulacionService anulacionService;
+
+    @GetMapping("/configuracion")
+    public VentaConfiguracionResponse configuracion() {
+        return ventaService.configuracion();
+    }
+
+    @GetMapping("/resumen-inicio")
+    public ResumenInicioResponse resumenInicio(
+        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+        @RequestParam(required = false) EstadoVenta estado) {
+        return ventaService.resumenInicio(desde, hasta, estado);
+    }
 
     @GetMapping
     public PagedModel<VentaResumenResponse> listar(@RequestParam(required = false) @Positive Long sucursalId,

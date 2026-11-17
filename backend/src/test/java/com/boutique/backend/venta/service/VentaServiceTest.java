@@ -1,6 +1,8 @@
 package com.boutique.backend.venta.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -145,6 +147,49 @@ class VentaServiceTest {
     }
 
     @Test
+    void devuelveSucursalParaConsultarElCatalogoSinCajaAbierta() {
+        autenticar();
+        when(monedas.findByCodigoIgnoreCaseAndActivoTrue("NIO")).thenReturn(Optional.of(moneda));
+
+        var configuracion = service.configuracion();
+
+        assertEquals(2L, configuracion.sucursalId());
+        assertEquals(1L, configuracion.monedaId());
+        assertEquals(new BigDecimal("15.00"), configuracion.porcentajeIva());
+        verifyNoInteractions(cajas);
+    }
+
+    @Test
+    void inicioMuestraCerosSinVentasYActualizaLosTotalesConVentasReales() {
+        autenticar();
+        var zona = ZoneId.of("America/Managua");
+        var hoy = LocalDate.now(zona);
+        when(clientes.countByActivoTrue()).thenReturn(2L);
+
+        var vacio = service.resumenInicio(hoy, hoy, null);
+        assertEquals(0, vacio.facturasDia());
+        assertEquals(BigDecimal.ZERO, vacio.ventasDia());
+        assertEquals(BigDecimal.ZERO, vacio.ventasMes());
+        assertTrue(vacio.recientes().isEmpty());
+        assertEquals(2L, vacio.clientesActivos());
+
+        var venta = new Venta();
+        venta.setFecha(hoy.atTime(10, 30).atZone(zona).toInstant());
+        venta.setTotal(new BigDecimal("25.00"));
+        venta.setTipoCambioAplicado(new BigDecimal("36.50"));
+        when(ventas.completadasParaResumen(eq(2L), eq(7L), any(), any())).thenReturn(List.of(venta));
+
+        var resumen = service.resumenInicio(hoy, hoy, EstadoVenta.ANULADA);
+        assertEquals(1, resumen.facturasDia());
+        assertEquals(new BigDecimal("912.50"), resumen.ventasDia());
+        assertEquals(resumen.ventasDia(), resumen.ventasMes());
+        assertEquals(resumen.ventasDia(), resumen.series().dia().get(2));
+        assertEquals(resumen.ventasDia(), resumen.series().semana().get(6));
+        verify(ventas).recientesParaResumen(eq(2L), eq(7L), any(), any(),
+            eq(EstadoVenta.ANULADA), eq(PageRequest.of(0, 8)));
+    }
+
+    @Test
     void creaFacturaConPrecioDelCatalogoIvaStockYCaja() {
         ventaValida();
         persistenciaValida();
@@ -268,6 +313,17 @@ class VentaServiceTest {
         doThrow(new ConflictoException("Stock insuficiente")).when(stock).retirar(4L, 2L, 2);
         assertThrows(ConflictoException.class, () -> service.crear(solicitud()));
         verifyNoInteractions(ventas, detalles, numeracion);
+        verify(cajas, never()).registrarVenta(any(), any(), any());
+    }
+
+    @Test
+    void totalDistintoAlConfirmadoNoDescuentaStockNiRegistraElCobro() {
+        ventaValida();
+        var request = new VentaRequest(5L, null, 1L, 3L, MetodoPago.EFECTIVO, new BigDecimal("1.0000"),
+            new BigDecimal("250.00"), solicitud().detalles(), new BigDecimal("206.99"));
+
+        assertThrows(ConflictoException.class, () -> service.crear(request));
+        verifyNoInteractions(ventas, stock, numeracion);
         verify(cajas, never()).registrarVenta(any(), any(), any());
     }
 

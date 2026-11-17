@@ -1,5 +1,7 @@
 package com.boutique.backend.venta.repository;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import com.boutique.backend.venta.entity.EstadoVenta;
@@ -15,6 +17,26 @@ import org.springframework.data.repository.query.Param;
 public interface VentaRepository extends JpaRepository<Venta, Long> {
 
     boolean existsBySucursalId(Long sucursalId);
+
+    @Query("""
+        select v from Venta v
+        where v.sucursal.id = :sucursalId
+          and (:usuarioId is null or v.usuario.id = :usuarioId)
+          and v.estado = com.boutique.backend.venta.entity.EstadoVenta.COMPLETADA
+          and v.fecha >= :desde and v.fecha < :hasta
+        """)
+    List<Venta> completadasParaResumen(Long sucursalId, Long usuarioId, Instant desde, Instant hasta);
+
+    @Query("""
+        select v from Venta v left join fetch v.cliente
+        where v.sucursal.id = :sucursalId
+          and (:usuarioId is null or v.usuario.id = :usuarioId)
+          and (:estado is null or v.estado = :estado)
+          and v.fecha >= :desde and v.fecha < :hasta
+        order by v.fecha desc, v.id desc
+        """)
+    List<Venta> recientesParaResumen(Long sucursalId, Long usuarioId, Instant desde, Instant hasta,
+        EstadoVenta estado, Pageable pageable);
 
     @Query("""
         select v from Venta v
