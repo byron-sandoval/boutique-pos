@@ -24,6 +24,13 @@ test('una cuenta sin roles reconocidos no obtiene navegación', () => {
   assert.equal(findPanelPage('/inicio', []), undefined)
 })
 
+test('el enlace de alertas abre Inventario sin agregar otra opción al menú', () => {
+  const inventario = visibleNavigation(['ADMIN']).find(item => item.icon === 'inventario')
+  assert.deepEqual(inventario?.links.map(link => link.path), ['/inventario'])
+  assert.equal(findPanelPage('/inventario/alertas', ['ADMIN'])?.path, '/inventario')
+  assert.equal(findPanelPage('/inventario/alertas', ['CAJERO'])?.path, '/inventario')
+})
+
 test('las rutas son únicas y una ruta desconocida no abre otro módulo', () => {
   const paths = navigation.flatMap(item => item.links.map(link => link.path))
   assert.equal(new Set(paths).size, paths.length)

@@ -16,6 +16,7 @@ import { VariantesPage } from './features/productos/VariantesPage'
 import { UnidadesMedidaPage } from './features/productos/UnidadesMedidaPage'
 import { ProveedoresPage } from './features/proveedores/ProveedoresPage'
 import { NuevaVentaPage } from './features/ventas/NuevaVentaPage'
+import { HistorialVentasPage } from './features/ventas/HistorialVentasPage'
 import { empresaService } from './features/empresa/data'
 import { useRemote } from './features/empresa/hooks'
 import { Button } from './components/ui/button'
@@ -23,7 +24,7 @@ import { PanelLayout } from './components/layout/PanelLayout'
 import { ModulePlaceholder } from './components/layout/ModulePlaceholder'
 import { DashboardPage } from './features/inicio/DashboardPage'
 import { usePanelRoute } from './routes/use-panel-route'
-import { findPanelPage } from './routes/navigation'
+import { findPanelPage, rutasInventario } from './routes/navigation'
 import './App.css'
 import './theme.css'
 
@@ -59,12 +60,13 @@ function PanelAutenticado({ session }: { session: Session }) {
 
   const nombreEmpresa = nombreGuardado ?? (identidad.status === 'ready' ? identidad.data.nombre : null)
   const page = findPanelPage(path, session.roles)
-  return <PanelLayout name={session.username} nombreEmpresa={nombreEmpresa || 'Boutique POS'} roles={session.roles} path={path} onLogout={signOut} loggingOut={loggingOut}>
+  return <PanelLayout name={session.username} nombreEmpresa={nombreEmpresa || 'Boutique POS'} roles={session.roles} path={page?.path ?? path} onLogout={signOut} loggingOut={loggingOut}>
     {actionError && <p role="alert" className="notice error">{actionError}</p>}
     {!page ? <div className="module-placeholder"><h1>Esta página no está disponible</h1><p>Comprueba la dirección y los permisos de tu cuenta.</p><PanelLink className="text-link" href="/inicio">Volver al inicio</PanelLink></div>
       : path === '/inicio' ? <DashboardPage name={session.name} />
       : path === '/caja' ? <CajaPage />
       : path === '/ventas/nueva' ? <NuevaVentaPage />
+      : path === '/ventas' ? <HistorialVentasPage />
       : path === '/configuracion/empresa' ? <EmpresaPage onNombreGuardado={setNombreGuardado} />
       : path === '/configuracion/sucursales' ? <SucursalesPage />
       : path === '/configuracion/monedas' ? <MonedasPage />
@@ -75,8 +77,8 @@ function PanelAutenticado({ session }: { session: Session }) {
       : path === '/compras/nueva' ? <RegistrarCompraPage />
       : path === '/compras' ? <HistorialComprasPage />
       : path === '/proveedores' ? <ProveedoresPage />
-      : path === '/inventario' ? <ExistenciasPage key="existencias" puedeEditar={session.roles.includes('ADMIN')} />
-      : path === '/inventario/alertas' ? <ExistenciasPage key="alertas" soloAlertas puedeEditar={false} />
+      : page.path === rutasInventario.todas ? <ExistenciasPage key={path}
+        soloAlertas={path === rutasInventario.alertas} puedeEditar={session.roles.includes('ADMIN')} />
       : <ModulePlaceholder title={page.label} />}
   </PanelLayout>
 }

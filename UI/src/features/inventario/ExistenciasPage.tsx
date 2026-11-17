@@ -1,11 +1,13 @@
 import { useCallback, useState } from 'react'
-import { Package, Pencil, Save, TriangleAlert } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Package, Pencil, Save } from 'lucide-react'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { RecordDialog } from '@/features/empresa/RecordDialog'
 import { useRemote, useSave } from '@/features/empresa/hooks'
 import { useFlashMessage } from '@/lib/use-flash-message'
 import { PaginacionCatalogo } from '@/features/productos/PaginacionCatalogo'
+import { PanelLink } from '@/routes/PanelLink'
+import { rutasInventario } from '@/routes/navigation'
 import { guardarLimites, listarExistencias } from './data'
 import type { Existencia } from './data'
 import '@/features/empresa/empresa.css'
@@ -22,21 +24,23 @@ export function ExistenciasPage({ puedeEditar, soloAlertas = false }: { puedeEdi
   const [success, setSuccess] = useFlashMessage()
   const cargar = useCallback((signal: AbortSignal) => listarExistencias(pagina, signal, soloAlertas), [pagina, soloAlertas])
   const { result, reload } = useRemote(cargar)
-  const titulo = soloAlertas ? 'Alertas de stock bajo' : 'Existencias'
-  const Icono = soloAlertas ? TriangleAlert : Package
 
   return <div className="business-page">
     <div className="page-heading business-page-heading">
-      <div><h1>{titulo}</h1><p>{soloAlertas
-        ? 'Variantes con stock igual o inferior a su mínimo por sucursal.'
-        : 'Consulta el stock por variante y sucursal.'}</p></div>
+      <div><h1>Inventario</h1><p>Consulta el stock por variante y sucursal.</p></div>
     </div>
     {success && <p className="business-success" role="status">{success}</p>}
     <Card className="business-table-card">
       <div className="business-table-toolbar">
         <div className="business-section-heading">
-          <span className="business-symbol"><Icono size={20} aria-hidden="true" /></span>
-          <h2>{soloAlertas ? 'Existencias para revisar' : 'Inventario'}</h2>
+          <span className="business-symbol"><Package size={20} aria-hidden="true" /></span>
+          <h2>Existencias</h2>
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar existencias">
+          <PanelLink href={rutasInventario.todas} aria-current={soloAlertas ? undefined : 'page'}
+            className={buttonVariants({ variant: soloAlertas ? 'outline' : 'default' })}>Todas</PanelLink>
+          <PanelLink href={rutasInventario.alertas} aria-current={soloAlertas ? 'page' : undefined}
+            className={buttonVariants({ variant: soloAlertas ? 'default' : 'outline' })}>Solo alertas</PanelLink>
         </div>
       </div>
       {result.status === 'loading' && <p role="status">{soloAlertas ? 'Cargando alertas…' : 'Cargando existencias…'}</p>}
@@ -45,12 +49,12 @@ export function ExistenciasPage({ puedeEditar, soloAlertas = false }: { puedeEdi
         <Button variant="outline" onClick={reload}>Reintentar</Button>
       </div>}
       {result.status === 'ready' && <>
-        {result.data.content.length ? <div className="business-table-scroll" role="region" aria-label={titulo} tabIndex={0}>
+        {result.data.content.length ? <div className="business-table-scroll" role="region" aria-label="Existencias por sucursal" tabIndex={0}>
           <table className="business-table">
             <thead><tr>
               <th scope="col">Producto</th><th scope="col">Variante</th><th scope="col">Sucursal</th><th scope="col">Stock actual</th>
               <th scope="col">Stock mínimo</th>
-              {soloAlertas && <th scope="col">Estado</th>}
+              <th scope="col">Estado</th>
               {puedeEditar && <th scope="col">Acciones</th>}
             </tr></thead>
             <tbody>{result.data.content.map(existencia => <tr key={existencia.id}>
@@ -59,9 +63,7 @@ export function ExistenciasPage({ puedeEditar, soloAlertas = false }: { puedeEdi
               <td>{existencia.sucursal || `Sucursal #${existencia.sucursalId}`}</td>
               <td className="tabular-nums font-semibold">{existencia.stock}</td>
               <td className="tabular-nums">{existencia.stockMinimo}</td>
-              {soloAlertas && <td><span className="business-status is-inactive">
-                {existencia.stock === 0 ? 'Agotado' : existencia.stock === existencia.stockMinimo ? 'En el mínimo' : 'Stock bajo'}
-              </span></td>}
+              <td><EstadoStock existencia={existencia} /></td>
               {puedeEditar && <td><div className="business-table-actions">
                 <Button variant="outline" size="icon-sm" data-table-action="edit" title="Editar límites de stock"
                   aria-label={`Editar límites de ${etiquetaVariante(existencia)} en ${existencia.sucursal || `sucursal #${existencia.sucursalId}`}`}
@@ -76,15 +78,27 @@ export function ExistenciasPage({ puedeEditar, soloAlertas = false }: { puedeEdi
           registros={soloAlertas ? 'alertas' : 'registros'} onChange={setPagina} />
       </>}
     </Card>
-    {puedeEditar && editando && <LimitesDialog existencia={editando} onClose={() => setEditando(null)} onSaved={() => {
+    {puedeEditar && editando && <LimitesDialog existencia={editando} onClose={() => setEditando(null)} onSaved={actualizada => {
       setEditando(null)
       setSuccess('Límites de stock actualizados.')
+      if (soloAlertas && actualizada.stock > actualizada.stockMinimo && pagina > 0
+        && result.status === 'ready' && result.data.content.length === 1) setPagina(pagina - 1)
       reload()
     }} />}
   </div>
 }
 
-function LimitesDialog({ existencia, onClose, onSaved }: { existencia: Existencia; onClose: () => void; onSaved: () => void }) {
+function EstadoStock({ existencia }: { existencia: Existencia }) {
+  if (existencia.stock === 0) return <span className="status-badge cancelled">Agotado</span>
+  if (existencia.stock <= existencia.stockMinimo) return <span className="business-status is-inactive">Stock bajo</span>
+  return <span className="business-status">Stock normal</span>
+}
+
+function LimitesDialog({ existencia, onClose, onSaved }: {
+  existencia: Existencia
+  onClose: () => void
+  onSaved: (existencia: Existencia) => void
+}) {
   const { busy, error, save } = useSave()
   const descripcion = [existencia.producto, etiquetaVariante(existencia), existencia.sucursal || `Sucursal #${existencia.sucursalId}`]
     .filter(Boolean).join(' · ')

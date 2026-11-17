@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useRemote } from '@/features/empresa/hooks'
 import { eventoStockActualizado, listarExistencias } from '@/features/inventario/data'
 import { PanelLink } from '@/routes/PanelLink'
+import { rutasInventario } from '@/routes/navigation'
 import './stock-notifications.css'
 
 function cargarAlertas(signal: AbortSignal) {
@@ -49,7 +50,7 @@ export function StockNotifications() {
           </div>
         </li>)}
       </ul>)}
-      <PanelLink href="/inventario/alertas" onClick={() => document.getElementById(id)?.hidePopover()}>Ver todas las alertas</PanelLink>
+      <PanelLink href={rutasInventario.alertas} onClick={() => document.getElementById(id)?.hidePopover()}>Ver todas las alertas</PanelLink>
     </div>
   </div>
 }
