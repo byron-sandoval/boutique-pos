@@ -9,6 +9,7 @@ import com.boutique.backend.venta.entity.Venta;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -38,6 +39,7 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
     List<Venta> recientesParaResumen(Long sucursalId, Long usuarioId, Instant desde, Instant hasta,
         EstadoVenta estado, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"cliente", "moneda", "usuario"})
     @Query("""
         select v from Venta v
         where v.sucursal.id = :sucursalId

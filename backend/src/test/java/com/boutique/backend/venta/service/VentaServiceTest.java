@@ -113,7 +113,8 @@ class VentaServiceTest {
     }
 
     private void autenticar(String rol) {
-        Jwt jwt = Jwt.withTokenValue("prueba").header("alg", "RS256").subject("keycloak-7").build();
+        Jwt jwt = Jwt.withTokenValue("prueba").header("alg", "RS256").subject("keycloak-7")
+            .claim("preferred_username", rol.equals("ROLE_ADMIN") ? "admin" : "cajero").build();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of(new SimpleGrantedAuthority(rol))));
         when(usuarios.findByKeycloakId("keycloak-7")).thenReturn(Optional.of(usuario));
     }
@@ -401,16 +402,23 @@ class VentaServiceTest {
     }
 
     @Test
-    void adminListaVentasDeTodosLosCajerosDeSuSucursal() {
+    void adminListaVentasDeSuSucursalConElUsernameDelAutorDeCadaVenta() {
         autenticar("ROLE_ADMIN");
+        usuario.setKeycloakId("keycloak-7");
+        Venta propia = ventaGuardada();
         Venta otra = ventaGuardada();
         Usuario cajero = new Usuario();
         cajero.setId(9L);
+        cajero.setKeycloakId("keycloak-9");
+        cajero.setUsername("cajero.ana");
         otra.setUsuario(cajero);
         var pageable = PageRequest.of(0, 20);
         when(ventas.buscar(2L, null, null, null, pageable))
-            .thenReturn(new PageImpl<>(List.of(otra), pageable, 1));
-        assertEquals(9L, service.listar(null, null, null, pageable).getContent().getFirst().usuarioId());
+            .thenReturn(new PageImpl<>(List.of(propia, otra), pageable, 2));
+        var resultados = service.listar(null, null, null, pageable).getContent();
+        assertEquals("admin", resultados.getFirst().registradoPor());
+        assertEquals(9L, resultados.getLast().usuarioId());
+        assertEquals("cajero.ana", resultados.getLast().registradoPor());
         verify(ventas).buscar(2L, null, null, null, pageable);
     }
 

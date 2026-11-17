@@ -6,10 +6,12 @@ import java.util.List;
 
 import com.boutique.backend.venta.entity.DetalleVenta;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 public interface DetalleVentaRepository extends JpaRepository<DetalleVenta, Long> {
+    @EntityGraph(attributePaths = {"variante.producto"})
     List<DetalleVenta> findByVentaIdOrderByIdAsc(Long ventaId);
 
     interface ProductoResumen {

@@ -10,5 +10,6 @@ public record VentaResumenResponse(Long id, Long sucursalId, Long usuarioId, Lon
     Long serieFacturaId, Long sesionCajaId, Long noFactura, String numeroFactura, Instant fecha,
     BigDecimal subtotal, BigDecimal descuento, BigDecimal iva, BigDecimal total, MetodoPago metodoPago,
     BigDecimal tipoCambioAplicado, BigDecimal importeRecibido, BigDecimal cambio, EstadoVenta estado,
-    String motivoAnulacion, Instant anuladaEn, Long anuladaPorId) {
+    String motivoAnulacion, Instant anuladaEn, Long anuladaPorId, String clienteNombre, String codigoMoneda,
+    String registradoPor) {
 }
