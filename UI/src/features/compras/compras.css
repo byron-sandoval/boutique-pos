@@ -33,11 +33,12 @@
 .compra-detalle-dialog {
   --compra-detalle-acento: color-mix(in srgb, var(--primary) 82%, var(--panel-text));
   --compra-detalle-fondo: color-mix(in srgb, var(--primary) 12%, var(--card));
-  width: min(920px, calc(100vw - 24px));
+  width: min(860px, calc(100vw - 24px));
 }
 
 .compra-detalle-dialog .business-dialog-heading {
   align-items: flex-start;
+  padding: 16px 18px 14px;
   background:
     radial-gradient(ellipse at 92% 150%, #a252813d 0 38%, transparent 38.5%),
     radial-gradient(ellipse at 85% -40%, #c579a42b 0 32%, transparent 32.5%),
@@ -45,16 +46,16 @@
   color: #fff;
 }
 
-.compra-detalle-dialog .business-dialog-heading h2 { font-size: clamp(17px, 2.8vw, 23px); line-height: 1.2; }
+.compra-detalle-dialog .business-dialog-heading h2 { font-size: clamp(17px, 2.8vw, 21px); line-height: 1.2; }
 .compra-detalle-dialog .business-dialog-heading p { margin-top: 3px; color: #fae8f3; overflow-wrap: anywhere; }
 .compra-detalle-dialog .business-dialog-heading button { color: inherit; }
 .compra-detalle-dialog .business-dialog-heading button:hover { background: #ffffff24; }
 
 .compra-detalle-icono {
   display: grid;
-  width: 42px;
-  height: 42px;
-  flex: 0 0 42px;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
   place-items: center;
   border-radius: 11px;
   color: var(--compra-detalle-acento);
@@ -70,8 +71,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 16px;
-  margin-bottom: 14px;
+  gap: 8px 12px;
+  margin-bottom: 12px;
 }
 
 .compra-detalle-dato {
@@ -91,8 +92,11 @@
 .compra-detalle-resumen .business-status { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 12px; }
 .compra-detalle-productos { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; font-size: 16px; font-weight: 650; }
 .compra-detalle-productos svg { color: var(--compra-detalle-acento); }
+.compra-detalle-dialog .compra-detalle-cuerpo { padding: 16px 18px; line-height: 1.6; }
 .compra-detalle-cuerpo .business-table-scroll { border: 1px solid var(--border); border-radius: 9px; }
 .compra-detalle-cuerpo .business-table { min-width: 38rem; }
+.compra-detalle-cuerpo .business-table :is(th, td) { padding: 6px 10px; }
+.compra-detalle-cuerpo .business-form-actions { padding-top: 12px; }
 .compra-detalle-cuerpo .business-table thead th { background: var(--compra-detalle-fondo); color: #000; }
 .dark .compra-detalle-cuerpo .business-table thead th { color: #fff; }
 .compra-detalle-cuerpo .business-table :is(th, td):not(:nth-child(2)) { text-align: center; }
@@ -107,8 +111,8 @@
   gap: 12px;
   width: fit-content;
   max-width: 100%;
-  margin: 16px 0 24px auto;
-  padding: 7px 14px;
+  margin: 12px 0 16px auto;
+  padding: 6px 12px;
   border-radius: 10px;
   color: var(--compra-detalle-acento);
   background: var(--compra-detalle-fondo);
