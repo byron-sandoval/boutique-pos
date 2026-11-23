@@ -8,7 +8,7 @@ import { rutasInventario } from '@/routes/navigation'
 import './stock-notifications.css'
 
 function cargarAlertas(signal: AbortSignal) {
-  return listarExistencias(0, signal, true, 5)
+  return listarExistencias(0, signal, true, 3)
 }
 
 export function StockNotifications() {
