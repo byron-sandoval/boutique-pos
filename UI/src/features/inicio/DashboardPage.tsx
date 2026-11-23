@@ -42,12 +42,12 @@ function SummaryCard({ title, description, icon: Icon, children, className = '',
   </Card>
 }
 
-const filtros = [['', 'Todas las ventas'], ['COMPLETADA', 'Completadas'], ['ANULADA', 'Anuladas']] as const
+const filtros = [['COMPLETADA', 'Todas las ventas'], ['ANULADA', 'Anuladas']] as const
 const metodos = { EFECTIVO: 'Efectivo', TARJETA: 'Tarjeta', TRANSFERENCIA: 'Transferencia' }
 const fechaVenta = new Intl.DateTimeFormat('es-NI', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Managua' })
 
 export function DashboardPage({ name }: Props) {
-  const [filter, setFilter] = useState<EstadoVenta | ''>('')
+  const [filter, setFilter] = useState<EstadoVenta>('COMPLETADA')
   const [range, setRange] = useState(() => {
     const end = fechaActual()
     return { start: desplazarFecha(end, -6).toISOString().slice(0, 10), end }
@@ -55,7 +55,7 @@ export function DashboardPage({ name }: Props) {
   const cargar = useCallback((signal: AbortSignal) => cargarResumenInicio(range, filter, signal), [range, filter])
   const { result, reload } = useRemote(cargar)
   const datos = result.status === 'ready' ? result.data : undefined
-  const sales = datos?.recientes
+  const sales = datos?.recientes.slice(0, 5)
   const firstName = name.split(' ')[0] || 'de nuevo'
 
   return <>
@@ -90,7 +90,7 @@ export function DashboardPage({ name }: Props) {
     </div>
 
     <div className="dashboard-bottom-grid">
-      <Card className="recent-sales-card"><div className="card-heading"><div><h2>Ventas recientes</h2><p>Últimas operaciones del rango seleccionado.</p></div><PanelLink href="/ventas" className="text-link">Ver todas <ArrowUpRight size={15} /></PanelLink></div>
+      <Card className="recent-sales-card"><div className="card-heading"><div><h2>Ventas recientes</h2></div><PanelLink href="/ventas" className="text-link">Ver todas <ArrowUpRight size={15} /></PanelLink></div>
         <div className="sales-tabs" aria-label="Filtrar ventas por estado">
           {filtros.map(([value, label]) => <Button key={value} variant="ghost" className={filter === value ? 'tab-active' : ''}
             aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</Button>)}
@@ -98,15 +98,12 @@ export function DashboardPage({ name }: Props) {
         {sales?.length === 0 && <p className="dashboard-empty">No hay ventas para este rango y estado.</p>}
         {!!sales?.length && <div className="table-scroll">
           <table className="sales-table">
-            <thead><tr><th>Factura / Cliente</th><th>Fecha</th><th>Método</th><th>Estado</th><th className="text-right">Total</th></tr></thead>
+            <thead><tr><th>Factura</th><th>Vendedor</th><th>Fecha</th><th>Método</th><th>Estado</th><th className="text-right">Total</th></tr></thead>
             <tbody>{sales.map(sale => {
-              const cliente = sale.cliente ?? 'Consumidor final'
-              const iniciales = cliente.split(/\s+/).slice(0, 2).map(parte => parte[0]).join('').toUpperCase()
               const anulada = sale.estado === 'ANULADA'
               return <tr key={sale.id}>
-                <td><div className="customer-cell"><span className="customer-avatar" aria-hidden="true">{iniciales}</span>
-                  <div><strong>{sale.numeroFactura}</strong><span>{cliente}</span></div>
-                </div></td>
+                <td className="recent-sale-invoice">{sale.numeroFactura}</td>
+                <td>{sale.registradoPor || '—'}</td>
                 <td className="nowrap">{fechaVenta.format(new Date(sale.fecha))}</td><td>{metodos[sale.metodoPago]}</td>
                 <td><span className={`status-badge ${anulada ? 'cancelled' : ''}`}>{anulada ? 'Anulada' : 'Completada'}</span></td>
                 <td className="sale-total">{formatMoney(sale.total)}</td>
@@ -121,7 +118,7 @@ export function DashboardPage({ name }: Props) {
   </>
 }
 
-const colores = ['#b5758c', '#347c87', '#b99b73', '#8a72b0', '#6b9a7a']
+const colores = ['#7c3aed', '#22c55e', '#2563eb', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899', '#84cc16']
 const porcentaje = new Intl.NumberFormat('es-NI', { style: 'percent', maximumFractionDigits: 1 })
 
 function VentasPorCategoria({ categorias }: { categorias?: CategoriaInicio[] }) {

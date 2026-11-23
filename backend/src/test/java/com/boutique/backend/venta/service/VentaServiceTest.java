@@ -191,6 +191,30 @@ class VentaServiceTest {
     }
 
     @Test
+    void inicioMuestraElUsernameDelVendedorAunqueConsulteOtroUsuario() {
+        autenticar("ROLE_ADMIN");
+        var vendedor = new Usuario();
+        vendedor.setId(9L);
+        vendedor.setKeycloakId("keycloak-9");
+        vendedor.setUsername("Byron");
+        vendedor.setNombre("Byron Sand");
+        var venta = new Venta();
+        venta.setId(10L);
+        venta.setUsuario(vendedor);
+        venta.setTotal(new BigDecimal("500.00"));
+        venta.setTipoCambioAplicado(BigDecimal.ONE);
+        var hoy = LocalDate.now(ZoneId.of("America/Managua"));
+        venta.setFecha(hoy.atStartOfDay(ZoneId.of("America/Managua")).toInstant());
+        when(ventas.recientesParaResumen(eq(2L), isNull(), any(), any(), isNull(), any()))
+            .thenReturn(List.of(venta));
+
+        var resumen = service.resumenInicio(hoy, hoy, null);
+
+        assertEquals("Byron", resumen.recientes().getFirst().registradoPor());
+        assertNull(resumen.recientes().getFirst().cliente());
+    }
+
+    @Test
     void creaFacturaConPrecioDelCatalogoIvaStockYCaja() {
         ventaValida();
         persistenciaValida();

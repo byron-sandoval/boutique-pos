@@ -14,7 +14,7 @@ public record ResumenInicioResponse(LocalDate hoy, BigDecimal ventasDia, BigDeci
     public record Series(List<BigDecimal> dia, List<BigDecimal> semana, List<BigDecimal> mes) {}
 
     public record Reciente(Long id, String numeroFactura, String cliente, Instant fecha,
-        MetodoPago metodoPago, EstadoVenta estado, BigDecimal total) {}
+        MetodoPago metodoPago, EstadoVenta estado, BigDecimal total, String registradoPor) {}
 
     public record Producto(Long id, String nombre, String imagenUrl, Long unidades, BigDecimal importe) {}
 

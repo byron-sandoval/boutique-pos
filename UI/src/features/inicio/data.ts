@@ -9,6 +9,7 @@ type VentaReciente = {
   id: number
   numeroFactura: string
   cliente: string | null
+  registradoPor: string | null
   fecha: string
   metodoPago: 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA'
   estado: EstadoVenta

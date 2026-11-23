@@ -29,7 +29,7 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
     List<Venta> completadasParaResumen(Long sucursalId, Long usuarioId, Instant desde, Instant hasta);
 
     @Query("""
-        select v from Venta v left join fetch v.cliente
+        select v from Venta v left join fetch v.cliente join fetch v.usuario
         where v.sucursal.id = :sucursalId
           and (:usuarioId is null or v.usuario.id = :usuarioId)
           and (:estado is null or v.estado = :estado)

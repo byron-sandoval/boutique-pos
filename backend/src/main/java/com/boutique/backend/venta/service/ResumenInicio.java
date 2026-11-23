@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.List;
 
 import com.boutique.backend.cliente.repository.ClienteRepository;
+import com.boutique.backend.security.NombreUsuario;
 import com.boutique.backend.shared.exception.ConflictoException;
 import com.boutique.backend.venta.dto.ResumenInicioResponse;
 import com.boutique.backend.venta.entity.EstadoVenta;
@@ -53,7 +54,8 @@ final class ResumenInicio {
         var recientes = ventas.recientesParaResumen(sucursalId, usuarioId, instante(desde), instante(hasta.plusDays(1)),
             estado, PageRequest.of(0, 8)).stream().map(venta -> new ResumenInicioResponse.Reciente(
                 venta.getId(), venta.getNumeroFactura(), venta.getCliente() == null ? null : venta.getCliente().getNombre(),
-                venta.getFecha(), venta.getMetodoPago(), venta.getEstado(), totalNio(venta))).toList();
+                venta.getFecha(), venta.getMetodoPago(), venta.getEstado(), totalNio(venta),
+                NombreUsuario.delAutor(venta.getUsuario()))).toList();
         var productos = detalles.productosParaResumen(sucursalId, usuarioId, instante(inicioMes), fin, PageRequest.of(0, 3))
             .stream().map(p -> new ResumenInicioResponse.Producto(p.getId(), p.getNombre(), p.getImagenUrl(), p.getUnidades(), p.getImporte())).toList();
         var categorias = detalles.categoriasParaResumen(sucursalId, usuarioId, instante(inicioMes), fin)
