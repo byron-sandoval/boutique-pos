@@ -22,7 +22,7 @@ export function TicketVenta({ venta, emisor, cliente, productos }: DatosTicket) 
       {emisor?.telefono && <p>Tel.: {emisor.telefono}</p>}
     </header>
     <div className="ticket-venta-datos">
-      <p>Factura <strong>{venta.numeroFactura}</strong></p>
+      <p className="ticket-venta-factura"><span>Factura</span><strong>{venta.numeroFactura}</strong></p>
       <p>{fecha.format(new Date(venta.fecha))}</p>
       <p>Cliente: {cliente}</p>
     </div>
@@ -48,5 +48,9 @@ export function TicketVenta({ venta, emisor, cliente, productos }: DatosTicket) 
       <div><dt>Efectivo recibido</dt><dd>{dinero.format(venta.importeRecibido)}</dd></div>
       <div><dt>Cambio</dt><dd>{dinero.format(venta.cambio)}</dd></div>
     </dl>
+    <footer className="ticket-venta-pie">
+      <p><strong>¡Gracias por su compra!</strong></p>
+      <p>Esperamos verle pronto.</p>
+    </footer>
   </article>, document.body)
 }

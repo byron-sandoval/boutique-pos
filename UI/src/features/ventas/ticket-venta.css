@@ -27,6 +27,8 @@
   .venta-ticket header h1 { margin: 0 0 1mm; font-size: 13pt; font-weight: 700; }
   .venta-ticket p, .venta-ticket dl, .venta-ticket dd { margin: 0; }
   .ticket-venta-datos { margin-block: 2mm; padding-block: 2mm; border-block: 1px dashed #555; }
+  .venta-ticket .ticket-venta-factura { display: flex; justify-content: space-between; gap: 2mm; margin-bottom: 2mm; }
+  .ticket-venta-factura strong { text-align: right; }
   .ticket-venta-productos { width: 100%; border-collapse: collapse; text-align: left; }
   .ticket-venta-productos :is(th, td) { padding: 1mm 0; vertical-align: top; }
   .ticket-venta-productos tr { break-inside: avoid; }
@@ -35,4 +37,5 @@
   .ticket-venta-totales { padding-top: 2mm; border-top: 1px dashed #555; break-inside: avoid; }
   .ticket-venta-totales div { display: flex; justify-content: space-between; gap: 2mm; }
   .ticket-venta-total { margin-block: 1mm; font-size: 12pt; font-weight: 700; }
+  .ticket-venta-pie { margin-top: 3mm; padding-top: 2mm; border-top: 1px dashed #555; text-align: center; break-inside: avoid; }
 }

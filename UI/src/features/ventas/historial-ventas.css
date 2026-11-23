@@ -8,6 +8,7 @@
 }
 
 .historial-venta-detalle.business-dialog { width: min(780px, calc(100vw - 24px)); }
+.historial-venta-anulacion.business-dialog { width: min(520px, calc(100vw - 24px)); }
 .historial-venta-detalle .business-dialog-heading {
   align-items: center;
   padding-block: 14px;

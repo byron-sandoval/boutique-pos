@@ -1,6 +1,7 @@
 import { api } from '@/api'
 import type { Page } from '@/features/empresa/model'
 import type { VentaRegistrada } from './data'
+import { informarStockActualizado } from '@/features/inventario/data'
 
 export type EstadoVenta = 'COMPLETADA' | 'ANULADA'
 export type MetodoPago = 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA'
@@ -34,4 +35,14 @@ export function listarHistorialVentas(pagina: number, estado: EstadoVenta | '', 
 
 export function obtenerDetalleVenta(id: number, signal: AbortSignal) {
   return api<VentaDetalle>(`ventas/${id}`, { signal })
+}
+
+export async function anularVenta(id: number, motivo: string) {
+  const venta = await api<VentaDetalle>(`ventas/${id}/anulacion`, {
+    method: 'PATCH',
+    body: JSON.stringify({ motivo: motivo.trim() }),
+    readConflictDetail: true,
+  })
+  informarStockActualizado()
+  return venta
 }

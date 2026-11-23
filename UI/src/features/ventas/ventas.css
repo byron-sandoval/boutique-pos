@@ -77,6 +77,8 @@
 }
 .venta-producto-datos { display: flex; flex-direction: column; gap: 3px; padding: 0 3px 4px; overflow-wrap: anywhere; }
 .venta-producto-datos b { color: var(--primary); }
+.venta-producto-marca { display: flex; align-items: center; gap: 5px; }
+.venta-producto-marca svg { flex-shrink: 0; }
 .venta-producto-datos small, .venta-linea-nombre small, .venta-cliente small, .venta-vacio { color: var(--panel-text-secondary); }
 .venta-variantes { display: grid; gap: 4px; margin-top: auto; padding-top: 3px; }
 .venta-variantes-fila { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-height: 17px; }
@@ -171,6 +173,13 @@
 .venta-caja-requerida { color: var(--panel-text-secondary); font-size: 13px; text-align: center; }
 .venta-caja-requerida .text-link { font-size: inherit; }
 .venta-dialogo, .venta-aviso { padding: 16px; }
+.business-dialog.venta-registrada { width: min(420px, calc(100vw - 24px)); }
+.venta-registrada .business-dialog-heading { padding: 12px 16px; }
+.venta-registrada .business-dialog-heading h2 { font-size: 17px; }
+.venta-registrada .business-dialog-heading p { margin-top: 3px; }
+.venta-registrada .venta-dialogo { padding: 12px 16px; gap: 12px; }
+.venta-registrada .venta-totales { gap: 5px; }
+.venta-registrada .venta-acciones { flex-wrap: wrap; }
 .business-dialog.venta-cobro { width: min(430px, calc(100vw - 24px)); }
 .venta-cobro .business-dialog-heading { padding-block: 13px; }
 .venta-cobro .venta-dialogo { gap: 10px; }

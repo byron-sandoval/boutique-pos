@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react'
-import { Eye, ReceiptText } from 'lucide-react'
+import { Ban, Eye, ReceiptText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { RecordDialog } from '@/features/empresa/RecordDialog'
-import { useRemote } from '@/features/empresa/hooks'
+import { useRemote, useSave } from '@/features/empresa/hooks'
 import { PaginacionCatalogo } from '@/features/productos/PaginacionCatalogo'
-import { listarHistorialVentas, obtenerDetalleVenta } from './historial-data'
+import { anularVenta, listarHistorialVentas, obtenerDetalleVenta } from './historial-data'
 import type { EstadoVenta, MetodoPago, VentaResumen } from './historial-data'
 import '@/features/empresa/empresa.css'
 import './historial-ventas.css'
@@ -24,15 +24,18 @@ function nombreCliente(venta: VentaResumen) {
   return venta.clienteId === null ? 'Consumidor final' : venta.clienteNombre?.trim() || `Cliente #${venta.clienteId}`
 }
 
-export function HistorialVentasPage() {
+export function HistorialVentasPage({ puedeAnular }: { puedeAnular: boolean }) {
   const [pagina, setPagina] = useState(0)
-  const [estado, setEstado] = useState<EstadoVenta | ''>('')
+  const [estado, setEstado] = useState<EstadoVenta>('COMPLETADA')
   const [ventaSeleccionada, setVentaSeleccionada] = useState<VentaResumen | null>(null)
+  const [ventaParaAnular, setVentaParaAnular] = useState<VentaResumen | null>(null)
+  const [aviso, setAviso] = useState('')
   const cargar = useCallback((signal: AbortSignal) => listarHistorialVentas(pagina, estado, signal), [pagina, estado])
   const { result, reload } = useRemote(cargar)
 
   return <div className="business-page">
     <div className="page-heading business-page-heading"><h1>Historial de ventas</h1></div>
+    {aviso && <p className="notice" role="status">{aviso}</p>}
     <Card className="business-table-card">
       <div className="business-table-toolbar">
         <div className="business-section-heading">
@@ -40,9 +43,8 @@ export function HistorialVentasPage() {
           <h2>Facturas registradas</h2>
         </div>
         <select className="historial-ventas-filtro" aria-label="Filtrar por estado de venta" value={estado}
-          onChange={event => { setEstado(event.currentTarget.value as EstadoVenta | ''); setPagina(0) }}>
-          <option value="">Todos los estados</option>
-          <option value="COMPLETADA">Completadas</option>
+          onChange={event => { setEstado(event.currentTarget.value as EstadoVenta); setPagina(0) }}>
+          <option value="COMPLETADA">Todas las ventas</option>
           <option value="ANULADA">Anuladas</option>
         </select>
       </div>
@@ -67,6 +69,11 @@ export function HistorialVentasPage() {
                   aria-label={`Ver factura ${venta.numeroFactura}`} onClick={() => setVentaSeleccionada(venta)}>
                   <Eye size={15} aria-hidden="true" />
                 </Button>
+                {puedeAnular && venta.estado === 'COMPLETADA' && <Button variant="outline" size="icon-sm"
+                  data-table-action="deactivate" title="Anular venta" aria-label={`Anular factura ${venta.numeroFactura}`}
+                  onClick={() => { setAviso(''); setVentaParaAnular(venta) }}>
+                  <Ban size={15} aria-hidden="true" />
+                </Button>}
               </div></td>
             </tr>)}</tbody>
           </table>
@@ -76,7 +83,48 @@ export function HistorialVentasPage() {
       </>}
     </Card>
     {ventaSeleccionada && <DetalleVenta seleccion={ventaSeleccionada} onClose={() => setVentaSeleccionada(null)} />}
+    {puedeAnular && ventaParaAnular && <AnularVentaDialog venta={ventaParaAnular}
+      onClose={() => setVentaParaAnular(null)} onSaved={() => {
+        setAviso(`Factura ${ventaParaAnular.numeroFactura} anulada. Se devolvió el stock y se ajustaron los totales de caja.`)
+        setVentaParaAnular(null)
+        setPagina(0)
+        reload()
+      }} />}
   </div>
+}
+
+function AnularVentaDialog({ venta, onClose, onSaved }: {
+  venta: VentaResumen
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const [motivo, setMotivo] = useState('')
+  const { busy, error, save } = useSave()
+
+  return <RecordDialog title="Anular venta" description={`Factura ${venta.numeroFactura}`}
+    className="historial-venta-anulacion" busy={busy} onClose={onClose}>
+    <form className="business-form" onSubmit={event => {
+      event.preventDefault()
+      if (!motivo.trim()) return
+      void save(() => anularVenta(venta.id, motivo), onSaved)
+    }}>
+      <p>Anular venta de <strong>{formatearImporte(venta.total, venta.codigoMoneda)}</strong>. Se devolverá el stock y se ajustará la caja.</p>
+      <p className="business-help">La caja de esta venta debe seguir abierta. No se pueden anular ventas con devoluciones registradas.</p>
+      <fieldset disabled={busy}>
+        <label>Motivo de anulación
+          <textarea name="motivo" required maxLength={255} rows={3} autoFocus value={motivo}
+            onChange={event => setMotivo(event.currentTarget.value)} />
+        </label>
+      </fieldset>
+      {error && <p className="notice error" role="alert">{error}</p>}
+      <div className="business-form-actions">
+        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancelar</Button>
+        <Button type="submit" variant="destructive" disabled={busy || !motivo.trim()}>
+          {busy ? 'Anulando…' : 'Confirmar anulación'}
+        </Button>
+      </div>
+    </form>
+  </RecordDialog>
 }
 
 function DetalleVenta({ seleccion, onClose }: { seleccion: VentaResumen; onClose: () => void }) {

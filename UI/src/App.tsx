@@ -66,7 +66,7 @@ function PanelAutenticado({ session }: { session: Session }) {
       : path === '/inicio' ? <DashboardPage name={session.name} />
       : path === '/caja' ? <CajaPage />
       : path === '/ventas/nueva' ? <NuevaVentaPage />
-      : path === '/ventas' ? <HistorialVentasPage />
+      : path === '/ventas' ? <HistorialVentasPage puedeAnular={session.roles.includes('ADMIN')} />
       : path === '/configuracion/empresa' ? <EmpresaPage onNombreGuardado={setNombreGuardado} />
       : path === '/configuracion/sucursales' ? <SucursalesPage />
       : path === '/configuracion/monedas' ? <MonedasPage />

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Banknote, Check, CheckCircle, Coins, Image, Minus, Package, Plus, Printer, Search, ShoppingBag, ShoppingCart, Trash2, UserRound, UserRoundSearch } from 'lucide-react'
+import { Banknote, Check, CheckCircle, Coins, Image, Minus, Package, Plus, Printer, Search, ShoppingBag, ShoppingCart, Tag, Trash2, UserRound, UserRoundSearch } from 'lucide-react'
 import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -194,8 +194,8 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
                 <Foto articulo={linea.articulo} />
                 <div className="venta-linea-nombre">
                   <strong>{linea.articulo.nombre}</strong>
-                  <small>{detalleVariante(linea.variante)}</small>
-                  <small>{moneda.format(linea.articulo.precio)} por unidad</small>
+                  {detalleVariante(linea.variante) && <small>{detalleVariante(linea.variante)}</small>}
+                  <small>{moneda.format(linea.articulo.precio)}</small>
                 </div>
                 <div className="venta-cantidad">
                   <Button variant="ghost" size="icon-sm" aria-label={`Quitar una unidad de ${linea.variante.sku}`}
@@ -276,7 +276,7 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
     </RecordDialog>}
     {ticket && <TicketVenta {...ticket} />}
     {venta && <RecordDialog title="Venta registrada" description={`Factura ${venta.numeroFactura}`}
-      headingIcon={<CheckCircle size={22} aria-hidden="true" />} busy={false} onClose={() => setTicket(null)}>
+      className="venta-registrada" headingIcon={<CheckCircle size={22} aria-hidden="true" />} busy={false} onClose={() => setTicket(null)}>
       <div className="venta-dialogo">
         <div className="venta-totales">
           <div><span>Total cobrado</span><strong>{moneda.format(venta.total)}</strong></div>
@@ -333,7 +333,7 @@ function SelectorVariante({ articulo, carrito, onClose, onSelect }: {
 }
 
 function detalleVariante(variante: VarianteDisponible) {
-  return [variante.sku, variante.talla, variante.color].filter(Boolean).join(' · ')
+  return [variante.talla ? `Talla ${variante.talla}` : null, variante.color].filter(Boolean).join(' · ')
 }
 
 function Foto({ articulo }: { articulo: ArticuloVenta }) {
@@ -349,7 +349,8 @@ function TarjetaProducto({ articulo, disabled, onSelect }: { articulo: ArticuloV
   return <button type="button" className="venta-producto" disabled={disabled} onClick={onSelect}>
     <div className="venta-producto-imagen"><Foto articulo={articulo} /><span>Stock: {stock}</span></div>
     <div className="venta-producto-datos">
-      <strong>{articulo.nombre}</strong><small>{articulo.codigo}</small>
+      <strong>{articulo.nombre}</strong>
+      {articulo.marca?.trim() && <small className="venta-producto-marca"><Tag size={12} aria-hidden="true" />{articulo.marca.trim()}</small>}
       <b>{moneda.format(articulo.precio)}</b>
       {(tallas.length > 0 || colores.length > 0) && <div className="venta-variantes">
         <div className="venta-variantes-fila">
