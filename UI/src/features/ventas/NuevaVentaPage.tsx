@@ -220,7 +220,7 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
           {!totales && <p className="notice error" role="alert">Revisa el descuento y el importe de la venta.</p>}
           <div className="venta-total"><span>Total a pagar</span><strong>{totales ? precio(totales.total) : '—'}</strong></div>
           <div className="venta-acciones">
-            <Button variant="outline" size="icon" aria-label="Vaciar carrito" title="Vaciar carrito"
+            <Button variant="destructive" size="icon" aria-label="Vaciar carrito" title="Vaciar carrito"
               disabled={!lineas.length || actualizar.busy} onClick={limpiar}><Trash2 size={16} /></Button>
             <Button className="venta-cobrar"
               disabled={!punto.caja || !lineas.length || !totales || !serie || actualizar.busy || cobroIncierto}
