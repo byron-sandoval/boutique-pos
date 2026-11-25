@@ -8,12 +8,9 @@ import { Card } from '@/components/ui/card'
 import { useRemote } from '@/features/empresa/hooks'
 import { SalesChart } from './SalesChart'
 import { TopProducts } from './TopProducts'
-import { DateRangeSelector } from './DateRangeSelector'
 import { cargarResumenInicio, desplazarFecha, fechaActual, formatMoney } from './data'
 import type { CategoriaInicio, EstadoVenta } from './data'
 import './dashboard.css'
-
-type Props = { name: string }
 
 function SummaryCard({ title, description, icon: Icon, children, className = '', valores, footer }: {
   title: string
@@ -46,9 +43,9 @@ const filtros = [['COMPLETADA', 'Todas las ventas'], ['ANULADA', 'Anuladas']] as
 const metodos = { EFECTIVO: 'Efectivo', TARJETA: 'Tarjeta', TRANSFERENCIA: 'Transferencia' }
 const fechaVenta = new Intl.DateTimeFormat('es-NI', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Managua' })
 
-export function DashboardPage({ name }: Props) {
+export function DashboardPage() {
   const [filter, setFilter] = useState<EstadoVenta>('COMPLETADA')
-  const [range, setRange] = useState(() => {
+  const [range] = useState(() => {
     const end = fechaActual()
     return { start: desplazarFecha(end, -6).toISOString().slice(0, 10), end }
   })
@@ -56,12 +53,8 @@ export function DashboardPage({ name }: Props) {
   const { result, reload } = useRemote(cargar)
   const datos = result.status === 'ready' ? result.data : undefined
   const sales = datos?.recientes.slice(0, 5)
-  const firstName = name.split(' ')[0] || 'de nuevo'
 
   return <>
-    <div className="page-heading"><div><h1 className="dashboard-greeting">Bienvenido, {firstName} <span role="img" aria-label="Saludo">👋</span></h1><p>Un vistazo a lo que mueve tu boutique.</p></div>
-      <DateRangeSelector range={range} onChange={setRange} />
-    </div>
     {result.status === 'loading' && <p role="status" className="dashboard-estado">Cargando resumen…</p>}
     {result.status === 'error' && <div className="dashboard-estado">
       <p role="alert" className="notice error">{result.message}</p>

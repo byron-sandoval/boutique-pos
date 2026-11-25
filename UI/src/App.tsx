@@ -60,10 +60,10 @@ function PanelAutenticado({ session }: { session: Session }) {
 
   const nombreEmpresa = nombreGuardado ?? (identidad.status === 'ready' ? identidad.data.nombre : null)
   const page = findPanelPage(path, session.roles)
-  return <PanelLayout name={session.username} nombreEmpresa={nombreEmpresa || 'Boutique POS'} roles={session.roles} path={page?.path ?? path} onLogout={signOut} loggingOut={loggingOut}>
+  return <PanelLayout name={session.username} welcomeName={path === '/inicio' ? session.name : undefined} nombreEmpresa={nombreEmpresa || 'Boutique POS'} roles={session.roles} path={page?.path ?? path} onLogout={signOut} loggingOut={loggingOut}>
     {actionError && <p role="alert" className="notice error">{actionError}</p>}
     {!page ? <div className="module-placeholder"><h1>Esta página no está disponible</h1><p>Comprueba la dirección y los permisos de tu cuenta.</p><PanelLink className="text-link" href="/inicio">Volver al inicio</PanelLink></div>
-      : path === '/inicio' ? <DashboardPage name={session.name} />
+      : path === '/inicio' ? <DashboardPage />
       : path === '/caja' ? <CajaPage />
       : path === '/ventas/nueva' ? <NuevaVentaPage />
       : path === '/ventas' ? <HistorialVentasPage puedeAnular={session.roles.includes('ADMIN')} />
