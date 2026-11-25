@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Layers3, Pencil, Plus, Power } from 'lucide-react'
+import { Layers3, Pencil, Power } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { RecordDialog } from '@/features/empresa/RecordDialog'
@@ -13,7 +13,7 @@ import { PaginacionCatalogo } from './PaginacionCatalogo'
 import '@/features/empresa/empresa.css'
 import './variantes.css'
 
-type Dialogo = { tipo: 'crear' | 'lote' } | { tipo: 'editar' | 'estado'; variante: VarianteProducto }
+type Dialogo = { tipo: 'lote' } | { tipo: 'editar' | 'estado'; variante: VarianteProducto }
 const variantesPorPagina = 20
 
 export function VariantesPage({ puedeEditar }: { puedeEditar: boolean }) {
@@ -40,15 +40,9 @@ export function VariantesPage({ puedeEditar }: { puedeEditar: boolean }) {
   }
 
   function guardada(variante: VarianteProducto) {
-    if (dialogo?.tipo === 'crear') {
-      if (productoFiltro) setProductoFiltro(String(variante.productoId))
-      setIndicePagina(0)
-      setSuccess('Variante registrada.')
-    } else {
-      setSuccess(dialogo?.tipo === 'estado'
-        ? (variante.activo ? 'Variante activada.' : 'Variante desactivada.')
-        : 'Variante actualizada.')
-    }
+    setSuccess(dialogo?.tipo === 'estado'
+      ? (variante.activo ? 'Variante activada.' : 'Variante desactivada.')
+      : 'Variante actualizada.')
     reload()
     setDialogo(null)
   }
@@ -74,10 +68,7 @@ export function VariantesPage({ puedeEditar }: { puedeEditar: boolean }) {
             <option value="">Todos los productos</option>
             {productos.map(producto => <option key={producto.id} value={producto.id}>{producto.nombre}</option>)}
           </select>
-          {puedeEditar && <Button disabled={!productosActivos.length} onClick={() => abrir({ tipo: 'crear' })}>
-            <Plus size={16} aria-hidden="true" />Nueva variante
-          </Button>}
-          {puedeEditar && <Button variant="outline" disabled={!productosActivos.length} onClick={() => abrir({ tipo: 'lote' })}>
+          {puedeEditar && <Button disabled={!productosActivos.length} onClick={() => abrir({ tipo: 'lote' })}>
             <Layers3 size={16} aria-hidden="true" />Crear variantes en lote
           </Button>}
         </div>
@@ -125,8 +116,6 @@ export function VariantesPage({ puedeEditar }: { puedeEditar: boolean }) {
         </div>)}
       <PaginacionCatalogo total={totalVariantes} pagina={pagina} totalPaginas={totalPaginas} registros="variantes" onChange={setIndicePagina} />
     </Card>
-    {puedeEditar && dialogo?.tipo === 'crear' && <VarianteForm productos={productosActivos}
-      productoInicial={productoFiltro} onClose={() => setDialogo(null)} onSaved={guardada} />}
     {puedeEditar && dialogo?.tipo === 'lote' && <VarianteLoteDialog productos={productosActivos}
       productoInicial={productoFiltro} onClose={() => setDialogo(null)} onSaved={(productoId, cantidad) => {
         if (productoFiltro) setProductoFiltro(String(productoId))
@@ -152,20 +141,19 @@ function ColorVariante({ color }: { color: string | null }) {
   </span>
 }
 
-function VarianteForm({ variante, productos, productoInicial, onClose, onSaved }: DialogActions & {
-  variante?: VarianteProducto
+function VarianteForm({ variante, productos, onClose, onSaved }: DialogActions & {
+  variante: VarianteProducto
   productos: ProductoReferencia[]
-  productoInicial?: string
 }) {
   const { busy, error, save } = useSave()
   const productoActual = productos.find(producto => producto.id === variante?.productoId)
-  return <RecordDialog title={variante ? 'Editar variante' : 'Nueva variante'}
+  return <RecordDialog title="Editar variante"
     description="Registra el SKU y los atributos de la variante." busy={busy} onClose={onClose}>
     <form className="business-form" onSubmit={event => {
       event.preventDefault()
       const form = new FormData(event.currentTarget)
       const sku = String(form.get('sku') ?? '').trim()
-      const productoId = variante?.productoId ?? Number(form.get('productoId'))
+      const productoId = variante.productoId
       void save(() => guardarVariante({
         productoId, sku,
         talla: String(form.get('talla') ?? '').trim() || null,
@@ -176,12 +164,8 @@ function VarianteForm({ variante, productos, productoInicial, onClose, onSaved }
     }}>
       <fieldset disabled={busy}>
         <div className="business-fields">
-          <label className="business-field-wide">Producto {variante ? <input readOnly
-            value={productoActual?.nombre ?? `Producto #${variante.productoId}`} />
-            : <select name="productoId" required defaultValue={productos.some(producto => String(producto.id) === productoInicial) ? productoInicial : ''}>
-              <option value="">Selecciona un producto</option>
-              {productos.map(producto => <option key={producto.id} value={producto.id}>{producto.nombre}</option>)}
-            </select>}</label>
+          <label className="business-field-wide">Producto <input readOnly
+            value={productoActual?.nombre ?? `Producto #${variante.productoId}`} /></label>
           <label>SKU<input name="sku" required pattern={String.raw`.*\S.*`} maxLength={50} defaultValue={variante?.sku} /></label>
           <label>Código de barras<input name="codigoBarras" maxLength={50} defaultValue={variante?.codigoBarras ?? ''} /></label>
           <label>Talla<input name="talla" maxLength={20} defaultValue={variante?.talla ?? ''} /></label>
