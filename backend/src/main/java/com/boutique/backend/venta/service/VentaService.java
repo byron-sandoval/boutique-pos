@@ -131,6 +131,15 @@ public class VentaService {
         if ("NIO".equalsIgnoreCase(moneda.getCodigo()) && tipoCambio.compareTo(BigDecimal.ONE) != 0) {
             throw new ConflictoException("Las ventas en córdobas deben usar un tipo de cambio de 1.");
         }
+        String referenciaPago = request.referenciaPago() == null ? null : request.referenciaPago().trim();
+        if (request.metodoPago() == com.boutique.backend.venta.entity.MetodoPago.TARJETA
+            && (referenciaPago == null || referenciaPago.isEmpty())) {
+            throw new ConflictoException("Ingresa la referencia del voucher del pago aprobado.");
+        }
+        if (request.metodoPago() != com.boutique.backend.venta.entity.MetodoPago.TARJETA
+            && referenciaPago != null && !referenciaPago.isEmpty()) {
+            throw new ConflictoException("La referencia del voucher corresponde a un pago con tarjeta.");
+        }
         Cliente cliente = buscarCliente(request.clienteId());
         Map<Long, Integer> cantidades = acumularCantidades(request.detalles());
         Map<Long, VarianteProducto> variantes = varianteRepository.findAllById(cantidades.keySet()).stream()
@@ -169,6 +178,7 @@ public class VentaService {
         venta.setIva(calculo.iva());
         venta.setTotal(calculo.total());
         venta.setMetodoPago(request.metodoPago());
+        venta.setReferenciaPago(request.metodoPago() == com.boutique.backend.venta.entity.MetodoPago.TARJETA ? referenciaPago : null);
         venta.setTipoCambioAplicado(tipoCambio);
         venta.setImporteRecibido(calculo.importeRecibido());
         venta.setCambio(calculo.cambio());

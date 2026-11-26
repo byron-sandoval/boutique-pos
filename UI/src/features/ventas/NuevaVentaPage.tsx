@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Banknote, Check, CheckCircle, Coins, Image, Minus, Package, Plus, Printer, Search, ShoppingBag, ShoppingCart, Tag, Trash2, UserRound, UserRoundSearch } from 'lucide-react'
+import { Banknote, Check, CheckCircle, Coins, CreditCard, Image, Minus, Package, Plus, Printer, Search, ShoppingBag, ShoppingCart, Tag, Trash2, UserRound, UserRoundSearch } from 'lucide-react'
 import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -43,6 +43,9 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
   const [serieId, setSerieId] = useState(punto.series[0]?.id ?? 0)
   const [descuento, setDescuento] = useState('')
   const [efectivo, setEfectivo] = useState('')
+  const [metodoCobro, setMetodoCobro] = useState<'EFECTIVO' | 'TARJETA'>('EFECTIVO')
+  const [referenciaPago, setReferenciaPago] = useState('')
+  const [pagoAprobado, setPagoAprobado] = useState(false)
   const [articuloElegido, setArticuloElegido] = useState<ArticuloVenta | null>(null)
   const [buscandoCliente, setBuscandoCliente] = useState(false)
   const [cobrando, setCobrando] = useState(false)
@@ -70,6 +73,7 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
   const totales = calcularCobro(lineas.map(linea => linea.bruto), descuento.trim() ? leerImporte(descuento) : 0, punto.config.porcentajeIva)
   const recibido = leerImporte(efectivo)
   const vuelto = totales && recibido !== null && recibido >= totales.total ? recibido - totales.total : null
+  const cobroValido = metodoCobro === 'EFECTIVO' ? vuelto !== null : referenciaPago.trim().length > 0 && pagoAprobado
   const cliente = punto.clientes.find(persona => persona.id === clienteId)
   const serie = punto.series.find(factura => factura.id === serieId)
 
@@ -108,14 +112,26 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
     })
   }
 
+  function abrirCobro(metodo: 'EFECTIVO' | 'TARJETA') {
+    cobrar.clearError()
+    setMetodoCobro(metodo)
+    setEfectivo('')
+    setReferenciaPago('')
+    setPagoAprobado(false)
+    setCobrando(true)
+  }
+
   function confirmarCobro() {
     const caja = punto.caja
-    if (!caja || !serie || !totales || recibido === null || vuelto === null || !lineas.length || cobroIncierto) return
+    if (!caja || !serie || !totales || !cobroValido || !lineas.length || cobroIncierto) return
     void cobrar.save(async () => {
       try {
         return await registrarVenta({
           sesionCajaId: caja.id, clienteId: cliente?.id ?? null, monedaId: punto.config.monedaId,
-          serieFacturaId: serie.id, importeRecibido: recibido / 100, totalEsperado: totales.total / 100,
+          serieFacturaId: serie.id, metodoPago: metodoCobro,
+          importeRecibido: metodoCobro === 'EFECTIVO' && recibido !== null ? recibido / 100 : null,
+          ...(metodoCobro === 'TARJETA' ? { referenciaPago: referenciaPago.trim() } : {}),
+          totalEsperado: totales.total / 100,
           detalles: lineas.map(({ varianteId, cantidad }, indice) => ({ varianteId, cantidad, descuento: totales.descuentos[indice] / 100 })),
         })
       } catch (error) {
@@ -219,13 +235,18 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
           </div>
           {!totales && <p className="notice error" role="alert">Revisa el descuento y el importe de la venta.</p>}
           <div className="venta-total"><span>Total a pagar</span><strong>{totales ? precio(totales.total) : '—'}</strong></div>
-          <div className="venta-acciones">
+          <div className="venta-acciones venta-metodos-cobro">
             <Button variant="destructive" size="icon" aria-label="Vaciar carrito" title="Vaciar carrito"
               disabled={!lineas.length || actualizar.busy} onClick={limpiar}><Trash2 size={16} /></Button>
             <Button className="venta-cobrar"
               disabled={!punto.caja || !lineas.length || !totales || !serie || actualizar.busy || cobroIncierto}
-              onClick={() => { cobrar.clearError(); setEfectivo(''); setCobrando(true) }}>
+              onClick={() => abrirCobro('EFECTIVO')}>
               <Banknote size={18} aria-hidden="true" />Cobrar en efectivo
+            </Button>
+            <Button variant="outline" className="venta-cobrar-tarjeta"
+              disabled={!punto.caja || !lineas.length || !totales || !serie || actualizar.busy || cobroIncierto}
+              onClick={() => abrirCobro('TARJETA')}>
+              <CreditCard size={18} aria-hidden="true" />Cobrar con tarjeta
             </Button>
           </div>
           {!punto.caja && <p className="venta-caja-requerida">
@@ -248,10 +269,12 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
         setClienteId(nuevo.id)
         setBuscandoCliente(false)
       }} />}
-    {cobrando && totales && <RecordDialog title="Cobrar en efectivo" description="Ingresa cuánto te entregó el cliente."
+    {cobrando && totales && <RecordDialog title={metodoCobro === 'TARJETA' ? 'Cobrar con tarjeta' : 'Cobrar en efectivo'}
+      description={metodoCobro === 'TARJETA' ? 'Registra el pago aprobado en la terminal.' : 'Ingresa cuánto te entregó el cliente.'}
       className="venta-cobro" busy={cobrar.busy} onClose={() => setCobrando(false)}>
       <form className="venta-dialogo" onSubmit={event => { event.preventDefault(); confirmarCobro() }}>
         <div className="venta-total"><span>Total a pagar</span><strong>{precio(totales.total)}</strong></div>
+        {metodoCobro === 'EFECTIVO' ? <>
         <label className="venta-cobro-campo">Efectivo recibido (C$)
           <span className="venta-cobro-monto">
             <span className="venta-cobro-icono"><Banknote size={20} aria-hidden="true" /></span>
@@ -267,10 +290,22 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
           </output>
         </div>
         {efectivo && vuelto === null && <p>Ingresa un monto válido que cubra el total.</p>}
+        </> : <>
+          <label className="venta-cobro-campo">Referencia del voucher
+            <input value={referenciaPago} maxLength={80} required autoFocus disabled={cobrar.busy}
+              autoComplete="off" placeholder="Número de operación o autorización"
+              onChange={event => setReferenciaPago(event.currentTarget.value)} />
+          </label>
+          <label className="venta-pago-aprobado">
+            <input type="checkbox" checked={pagoAprobado} required disabled={cobrar.busy}
+              onChange={event => setPagoAprobado(event.currentTarget.checked)} />
+            El pago fue aprobado en la terminal.
+          </label>
+        </>}
         {cobrar.error && <p role="alert" className="notice error">{cobrar.error}</p>}
         <div className="venta-acciones venta-selector-acciones">
           <Button type="button" variant="outline" disabled={cobrar.busy} onClick={() => setCobrando(false)}>Volver</Button>
-          <Button type="submit" disabled={vuelto === null || cobrar.busy || cobroIncierto}>{cobrar.busy ? 'Registrando…' : 'Confirmar cobro'}</Button>
+          <Button type="submit" disabled={!cobroValido || cobrar.busy || cobroIncierto}>{cobrar.busy ? 'Registrando…' : metodoCobro === 'TARJETA' ? 'Registrar pago con tarjeta' : 'Confirmar cobro'}</Button>
         </div>
       </form>
     </RecordDialog>}
@@ -280,7 +315,10 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
       <div className="venta-dialogo">
         <div className="venta-totales">
           <div><span>Total cobrado</span><strong>{moneda.format(venta.total)}</strong></div>
-          <div><span>Cambio</span><strong>{moneda.format(venta.cambio)}</strong></div>
+          {venta.metodoPago === 'TARJETA'
+            ? <><div><span>Método de pago</span><strong>Tarjeta</strong></div>
+              <div><span>Referencia</span><strong>{venta.referenciaPago}</strong></div></>
+            : <div><span>Cambio</span><strong>{moneda.format(venta.cambio)}</strong></div>}
         </div>
         <div className="venta-acciones venta-selector-acciones">
           <Button variant="outline" onClick={() => setTicket(null)}>Nueva venta</Button>

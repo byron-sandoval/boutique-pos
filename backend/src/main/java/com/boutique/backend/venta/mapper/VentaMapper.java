@@ -24,7 +24,7 @@ public class VentaMapper {
             venta.getEstado(), venta.getMotivoAnulacion(), venta.getAnuladaEn(),
             venta.getAnuladaPor() == null ? null : venta.getAnuladaPor().getId(),
             venta.getCliente() == null ? null : venta.getCliente().getNombre(), venta.getMoneda().getCodigo(),
-            StringUtils.hasText(nombre) ? nombre : autor.getNombre());
+            StringUtils.hasText(nombre) ? nombre : autor.getNombre(), venta.getReferenciaPago());
     }
 
     public VentaResponse toResponse(Venta venta, List<DetalleVentaResponse> detalles) {
@@ -32,6 +32,6 @@ public class VentaMapper {
         return new VentaResponse(r.id(), r.sucursalId(), r.usuarioId(), r.clienteId(), r.monedaId(), r.serieFacturaId(),
             r.sesionCajaId(), r.noFactura(), r.numeroFactura(), r.fecha(), r.subtotal(), r.descuento(), r.iva(), r.total(),
             r.metodoPago(), r.tipoCambioAplicado(), r.importeRecibido(), r.cambio(), r.estado(), r.motivoAnulacion(),
-            r.anuladaEn(), r.anuladaPorId(), detalles, r.clienteNombre(), r.codigoMoneda(), r.registradoPor());
+            r.anuladaEn(), r.anuladaPorId(), detalles, r.clienteNombre(), r.codigoMoneda(), r.registradoPor(), r.referenciaPago());
     }
 }

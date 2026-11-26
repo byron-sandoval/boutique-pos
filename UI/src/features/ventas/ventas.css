@@ -186,6 +186,25 @@
 .venta-acciones { display: flex; align-items: center; gap: 8px; }
 .venta-acciones > .venta-cobrar { flex: 1; min-height: 39px; background: #087747; color: #fff; }
 .venta-acciones > .venta-cobrar:hover { background: #075d39; }
+.venta-metodos-cobro { flex-wrap: wrap; }
+.venta-metodos-cobro > :is(.venta-cobrar, .venta-cobrar-tarjeta) {
+  flex: 1 1 180px;
+  min-height: 39px;
+  font-size: 13px;
+}
+.venta-cobrar-tarjeta { background: #4338ca; border-color: #4338ca; color: #fff; }
+.venta-cobrar-tarjeta:hover { background: #3730a3; border-color: #3730a3; color: #fff; }
+.venta-cobro-campo > input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--panel-text);
+}
+.venta-pago-aprobado { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.venta-pago-aprobado input { accent-color: var(--primary); }
 .venta-caja-requerida { color: var(--panel-text-secondary); font-size: 13px; text-align: center; }
 .venta-caja-requerida .text-link { font-size: inherit; }
 .venta-dialogo, .venta-aviso { padding: 16px; }

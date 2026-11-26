@@ -109,6 +109,9 @@ function AnularVentaDialog({ venta, onClose, onSaved }: {
       void save(() => anularVenta(venta.id, motivo), onSaved)
     }}>
       <p>Anular venta de <strong>{formatearImporte(venta.total, venta.codigoMoneda)}</strong>. Se devolverá el stock y se ajustará la caja.</p>
+      {venta.metodoPago === 'TARJETA' && <p className="business-help">
+        La anulación no devuelve el pago a la tarjeta. Gestiona el reverso con la terminal o el banco.
+      </p>}
       <p className="business-help">La caja de esta venta debe seguir abierta. No se pueden anular ventas con devoluciones registradas.</p>
       <fieldset disabled={busy}>
         <label>Motivo de anulación
@@ -174,6 +177,7 @@ function DetalleVenta({ seleccion, onClose }: { seleccion: VentaResumen; onClose
           {venta.descuento > 0 && <div><dt>Descuento</dt><dd>{importe(venta.descuento)}</dd></div>}
           <div><dt>IVA</dt><dd>{importe(venta.iva)}</dd></div>
           <div className="historial-venta-total"><dt>Total</dt><dd>{importe(venta.total)}</dd></div>
+          {venta.referenciaPago && <div><dt>Referencia del voucher</dt><dd>{venta.referenciaPago}</dd></div>}
           {venta.importeRecibido !== null && <>
             <div><dt>Efectivo recibido</dt><dd>{importe(venta.importeRecibido)}</dd></div>
             <div><dt>Cambio</dt><dd>{importe(venta.cambio)}</dd></div>

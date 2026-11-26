@@ -3,6 +3,7 @@ package com.boutique.backend.venta.controller;
 import java.net.URI;
 import java.time.LocalDate;
 
+import com.boutique.backend.shared.exception.ConflictoException;
 import com.boutique.backend.venta.dto.ResumenInicioResponse;
 import com.boutique.backend.venta.dto.VentaAnulacionRequest;
 import com.boutique.backend.venta.dto.VentaConfiguracionResponse;
@@ -20,6 +21,9 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -78,5 +82,10 @@ public class VentaController {
     @PatchMapping("/{id}/anulacion")
     public VentaResponse anular(@PathVariable @Positive Long id, @Valid @RequestBody VentaAnulacionRequest request) {
         return anulacionService.anular(id, request);
+    }
+
+    @ExceptionHandler(ConflictoException.class)
+    public ProblemDetail conflicto(ConflictoException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }
 }

@@ -45,8 +45,13 @@ export function TicketVenta({ venta, emisor, cliente, productos }: DatosTicket) 
       {venta.descuento > 0 && <div><dt>Descuento</dt><dd>−{dinero.format(venta.descuento)}</dd></div>}
       <div><dt>IVA</dt><dd>{dinero.format(venta.iva)}</dd></div>
       <div className="ticket-venta-total"><dt>Total</dt><dd>{dinero.format(venta.total)}</dd></div>
-      <div><dt>Efectivo recibido</dt><dd>{dinero.format(venta.importeRecibido)}</dd></div>
-      <div><dt>Cambio</dt><dd>{dinero.format(venta.cambio)}</dd></div>
+      {venta.metodoPago === 'TARJETA' ? <>
+        <div><dt>Pago con tarjeta</dt><dd>{dinero.format(venta.total)}</dd></div>
+        {venta.referenciaPago && <div><dt>Referencia</dt><dd>{venta.referenciaPago}</dd></div>}
+      </> : <>
+        <div><dt>Efectivo recibido</dt><dd>{dinero.format(venta.importeRecibido ?? 0)}</dd></div>
+        <div><dt>Cambio</dt><dd>{dinero.format(venta.cambio)}</dd></div>
+      </>}
     </dl>
     <footer className="ticket-venta-pie">
       <p><strong>¡Gracias por su compra!</strong></p>

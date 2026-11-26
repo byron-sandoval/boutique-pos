@@ -257,7 +257,7 @@ class VentaServiceTest {
         when(variantes.findAllById(any())).thenReturn(List.of(otra, variante));
         var request = new VentaRequest(5L, null, 1L, 3L, MetodoPago.TARJETA, new BigDecimal("1.0000"), null,
             List.of(new DetalleVentaRequest(9L, 1, null), new DetalleVentaRequest(4L, 1, null),
-                new DetalleVentaRequest(9L, 1, null)));
+                new DetalleVentaRequest(9L, 1, null)), null, "OP-123");
         assertEquals(3, service.crear(request).detalles().size());
         var orden = inOrder(stock);
         orden.verify(stock).retirar(4L, 2L, 1);
@@ -366,7 +366,7 @@ class VentaServiceTest {
     void rechazaDesbordamientoDeCantidadDeLaMismaVariante() {
         cabeceraValida();
         var request = new VentaRequest(5L, null, 1L, 3L, MetodoPago.TARJETA, new BigDecimal("1.0000"), null,
-            List.of(new DetalleVentaRequest(4L, Integer.MAX_VALUE, null), new DetalleVentaRequest(4L, 1, null)));
+            List.of(new DetalleVentaRequest(4L, Integer.MAX_VALUE, null), new DetalleVentaRequest(4L, 1, null)), null, "OP-124");
         assertThrows(ConflictoException.class, () -> service.crear(request));
         verifyNoInteractions(ventas, stock, numeracion, variantes);
     }
@@ -507,5 +507,44 @@ class VentaServiceTest {
         sucursal.setActiva(false);
         assertThrows(AccessDeniedException.class, () -> service.obtenerPorId(10L));
         verifyNoInteractions(ventas, detalles);
+    }
+
+    @Test
+    void pagoConTarjetaGuardaReferenciaSinEfectivoNiCambioYUsaAcumuladoTarjeta() {
+        ventaValida(); persistenciaValida();
+        var base = solicitud();
+        var request = new VentaRequest(base.sesionCajaId(), base.clienteId(), base.monedaId(), base.serieFacturaId(),
+            MetodoPago.TARJETA, base.tipoCambioAplicado(), null, base.detalles(), new BigDecimal("207.00"), "  OP-456  ");
+        var respuesta = service.crear(request);
+        assertEquals(MetodoPago.TARJETA, respuesta.metodoPago());
+        assertEquals("OP-456", respuesta.referenciaPago());
+        assertNull(respuesta.importeRecibido());
+        assertEquals(new BigDecimal("0.00"), respuesta.cambio());
+        assertEquals(new BigDecimal("207.00"), respuesta.total());
+        verify(cajas).registrarVenta(caja, new BigDecimal("207.00"), MetodoPago.TARJETA);
+        verify(cajas, never()).registrarVenta(any(), any(), eq(MetodoPago.EFECTIVO));
+    }
+
+    @Test
+    void referenciaDeTarjetaVaciaSeRechazaAntesDeTocarStockOReservarFactura() {
+        cabeceraValida();
+        var base = solicitud();
+        for (String referencia : new String[] { null, "", "  " }) {
+            var request = new VentaRequest(base.sesionCajaId(), null, base.monedaId(), base.serieFacturaId(),
+                MetodoPago.TARJETA, base.tipoCambioAplicado(), null, base.detalles(), null, referencia);
+            assertThrows(ConflictoException.class, () -> service.crear(request));
+        }
+        verifyNoInteractions(stock, numeracion, variantes);
+        verify(ventas, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void noAceptaVoucherDeTarjetaParaUnaVentaEnEfectivo() {
+        cabeceraValida();
+        var base = solicitud();
+        var request = new VentaRequest(base.sesionCajaId(), null, base.monedaId(), base.serieFacturaId(),
+            MetodoPago.EFECTIVO, base.tipoCambioAplicado(), base.importeRecibido(), base.detalles(), null, "OP-456");
+        assertThrows(ConflictoException.class, () -> service.crear(request));
+        verifyNoInteractions(stock, numeracion, variantes);
     }
 }

@@ -34,7 +34,9 @@ export type VentaRegistrada = {
   descuento: number
   iva: number
   total: number
-  importeRecibido: number
+  importeRecibido: number | null
+  metodoPago: 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA'
+  referenciaPago: string | null
   cambio: number
   detalles: { id: number; varianteId: number; cantidad: number; precioUnitario: number }[]
 }
@@ -85,11 +87,13 @@ export function registrarClienteVenta(datos: Pick<ClienteVenta, 'nombre' | 'cedu
 }
 
 type Cobro = {
+  metodoPago: 'EFECTIVO' | 'TARJETA'
+  referenciaPago?: string
   sesionCajaId: number
   clienteId: number | null
   monedaId: number
   serieFacturaId: number
-  importeRecibido: number
+  importeRecibido: number | null
   totalEsperado: number
   detalles: { varianteId: number; cantidad: number; descuento: number }[]
 }
@@ -97,7 +101,7 @@ type Cobro = {
 export async function registrarVenta(cobro: Cobro) {
   const venta = await api<VentaRegistrada>('ventas', {
     method: 'POST',
-    body: JSON.stringify({ ...cobro, metodoPago: 'EFECTIVO', tipoCambioAplicado: 1 }),
+    body: JSON.stringify({ ...cobro, tipoCambioAplicado: 1 }),
     readConflictDetail: true,
   })
   informarStockActualizado()

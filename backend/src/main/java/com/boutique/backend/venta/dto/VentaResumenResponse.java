@@ -11,5 +11,13 @@ public record VentaResumenResponse(Long id, Long sucursalId, Long usuarioId, Lon
     BigDecimal subtotal, BigDecimal descuento, BigDecimal iva, BigDecimal total, MetodoPago metodoPago,
     BigDecimal tipoCambioAplicado, BigDecimal importeRecibido, BigDecimal cambio, EstadoVenta estado,
     String motivoAnulacion, Instant anuladaEn, Long anuladaPorId, String clienteNombre, String codigoMoneda,
+    String registradoPor, String referenciaPago) {
+    public VentaResumenResponse(Long id, Long sucursalId, Long usuarioId, Long clienteId, Long monedaId,
+    Long serieFacturaId, Long sesionCajaId, Long noFactura, String numeroFactura, Instant fecha,
+    BigDecimal subtotal, BigDecimal descuento, BigDecimal iva, BigDecimal total, MetodoPago metodoPago,
+    BigDecimal tipoCambioAplicado, BigDecimal importeRecibido, BigDecimal cambio, EstadoVenta estado,
+    String motivoAnulacion, Instant anuladaEn, Long anuladaPorId, String clienteNombre, String codigoMoneda,
     String registradoPor) {
+        this(id, sucursalId, usuarioId, clienteId, monedaId, serieFacturaId, sesionCajaId, noFactura, numeroFactura, fecha, subtotal, descuento, iva, total, metodoPago, tipoCambioAplicado, importeRecibido, cambio, estado, motivoAnulacion, anuladaEn, anuladaPorId, clienteNombre, codigoMoneda, registradoPor, null);
+    }
 }

@@ -188,10 +188,12 @@ class VentaControllerTest {
 
     @Test
     void comunicaConflictosDeAnulacion() throws Exception {
-        when(anulacionService.anular(eq(10L), any())).thenThrow(new ConflictoException("Caja cerrada."));
+        when(anulacionService.anular(eq(10L), any())).thenThrow(new ConflictoException("No puedes anular esta venta porque la caja donde se registró ya está cerrada."));
         mvc.perform(patch("/api/ventas/10/anulacion").contentType(MediaType.APPLICATION_JSON)
-            .content("{\"motivo\":\"Error\"}"))
-            .andExpect(status().isConflict());
+            .accept(MediaType.APPLICATION_JSON).content("{\"motivo\":\"Error\"}"))
+            .andExpect(status().isConflict())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.detail").value("No puedes anular esta venta porque la caja donde se registró ya está cerrada."));
     }
 
     @Test

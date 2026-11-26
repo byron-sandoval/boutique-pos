@@ -89,6 +89,9 @@ public class Venta {
     @Column(name = "metodo_pago", nullable = false, length = 20)
     private MetodoPago metodoPago;
 
+    @Column(name = "referencia_pago", length = 80)
+    private String referenciaPago;
+
     @Column(name = "tipo_cambio_aplicado", nullable = false, precision = 12, scale = 4)
     private BigDecimal tipoCambioAplicado = new BigDecimal("1.0000");
 
