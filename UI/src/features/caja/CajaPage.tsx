@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { ArrowLeft, ArrowLeftRight, Banknote, ChartNoAxesColumn, CircleCheck, CreditCard, Eye, History, Lock, NotebookPen, Scale, Unlock, Wallet } from 'lucide-react'
+import { ArrowLeft, Banknote, ChartNoAxesColumn, CircleCheck, CreditCard, Eye, History, Lock, NotebookPen, Scale, Unlock, Wallet } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { RecordDialog } from '@/features/empresa/RecordDialog'
@@ -131,7 +131,6 @@ function ErrorCarga({ mensaje, reintentar }: { mensaje: string; reintentar: () =
 const metodosPago = [
   { campo: 'totalEfectivo', nombre: 'Ventas en efectivo', icono: Banknote },
   { campo: 'totalTarjeta', nombre: 'Ventas con tarjeta', icono: CreditCard },
-  { campo: 'totalTransferencia', nombre: 'Ventas por transferencia', icono: ArrowLeftRight },
 ] as const
 
 function ResumenCaja({ caja }: { caja: SesionCaja }) {

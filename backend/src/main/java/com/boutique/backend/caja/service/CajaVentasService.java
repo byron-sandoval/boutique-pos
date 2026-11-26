@@ -40,7 +40,9 @@ public class CajaVentasService {
         if (!caja.getSucursal().getId().equals(sucursalId)) {
             throw new AccessDeniedException("Solo puedes anular ventas de cajas de tu sucursal.");
         }
-        validarAbierta(caja);
+        if (caja.getEstado() != EstadoCaja.ABIERTA) {
+            throw new ConflictoException("No puedes anular esta venta porque la caja donde se registró ya está cerrada.");
+        }
         return caja;
     }
 

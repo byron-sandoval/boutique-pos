@@ -193,4 +193,13 @@ class CajaVentasServiceTest {
         assertThrows(ConflictoException.class, () -> service.obtenerParaAnulacion(1L, 2L));
         verify(repository, never()).save(any());
     }
+
+    @Test
+    void explicaQueNoSePuedeAnularLaVentaDeUnaCajaCerrada() {
+        caja.setEstado(EstadoCaja.CERRADA);
+        when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(caja));
+        var error = assertThrows(ConflictoException.class, () -> service.obtenerParaAnulacion(1L, 2L));
+        assertEquals("No puedes anular esta venta porque la caja donde se registró ya está cerrada.", error.getMessage());
+        verify(repository, never()).save(any());
+    }
 }
