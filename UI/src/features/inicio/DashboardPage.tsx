@@ -12,18 +12,15 @@ import { cargarResumenInicio, desplazarFecha, fechaActual, formatMoney } from '.
 import type { CategoriaInicio, EstadoVenta } from './data'
 import './dashboard.css'
 
-function SummaryCard({ title, description, icon: Icon, children, className = '', valores, footer }: {
+function SummaryCard({ title, description, icon: Icon, children, className = '', mostrarLinea = false, footer }: {
   title: string
   description: string
   icon: LucideIcon
   children: ReactNode
   className?: string
-  valores?: number[]
+  mostrarLinea?: boolean
   footer?: ReactNode
 }) {
-  const maximo = Math.max(1, ...(valores ?? []))
-  const puntos = valores?.map((valor, i) =>
-    `${1 + 74 * i / Math.max(1, valores.length - 1)},${23 - 18 * valor / maximo}`).join(' ')
   return <Card className={`metric-card ${className}`}>
     <div className="metric-heading">
       <span className="metric-icon"><Icon size={22} aria-hidden="true" /></span>
@@ -33,8 +30,8 @@ function SummaryCard({ title, description, icon: Icon, children, className = '',
       </div>
     </div>
     <strong className="metric-value">{children}</strong>
-    {footer ?? (puntos && <svg className="metric-trend" viewBox="0 0 77 26" aria-hidden="true">
-      <polyline points={puntos} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    {footer ?? (mostrarLinea && <svg className="metric-trend" viewBox="0 0 77 26" aria-hidden="true">
+      <polyline points="1,22 16,17 30,20 45,10 59,13 75,5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="miter" />
     </svg>)}
   </Card>
 }
@@ -62,10 +59,10 @@ export function DashboardPage() {
     </div>}
 
     <div className="metrics-grid" aria-label="Indicadores de ventas">
-      <SummaryCard title="Ventas del mes" description="Total vendido este mes" icon={Wallet} valores={datos?.series.mes}>
+      <SummaryCard title="Ventas del mes" description="Total vendido este mes" icon={Wallet} mostrarLinea>
         {datos ? formatMoney(datos.ventasMes) : '—'}
       </SummaryCard>
-      <SummaryCard title="Ventas del día" description="Total vendido hoy" icon={ShoppingCart} valores={datos?.series.dia}>
+      <SummaryCard title="Ventas del día" description="Total vendido hoy" icon={ShoppingCart} mostrarLinea>
         {datos ? formatMoney(datos.ventasDia) : '—'}
       </SummaryCard>
       <SummaryCard title="Facturas del día" description="Facturas emitidas hoy" icon={ReceiptText} className="metric-invoices">
