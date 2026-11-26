@@ -1,6 +1,7 @@
 package com.boutique.backend.moneda.controller;
 
 import java.util.stream.Stream;
+import java.math.BigDecimal;
 
 import com.boutique.backend.moneda.dto.MonedaRequest;
 import com.boutique.backend.moneda.dto.MonedaResponse;
@@ -48,14 +49,14 @@ class MonedaControllerTest {
     }
 
     private MonedaResponse respuesta() {
-        return new MonedaResponse(1L, "NIO", "Córdoba", "C$", true);
+        return new MonedaResponse(1L, "NIO", "Córdoba", "C$", true, BigDecimal.ONE);
     }
 
     @Test
     void creaYDevuelveUbicacion() throws Exception {
         when(service.crear(any())).thenReturn(respuesta());
         mvc.perform(post("/api/monedas").contentType(MediaType.APPLICATION_JSON)
-            .content("{\"codigo\":\"nio\",\"nombre\":\"Córdoba\",\"simbolo\":\"C$\",\"activo\":true}"))
+            .content("{\"tipoCambio\":1.0000,\"codigo\":\"nio\",\"nombre\":\"Córdoba\",\"simbolo\":\"C$\",\"activo\":true}"))
             .andExpect(status().isCreated()).andExpect(header().string("Location", "http://localhost/api/monedas/1"))
             .andExpect(jsonPath("$.codigo").value("NIO"));
     }
@@ -71,15 +72,15 @@ class MonedaControllerTest {
     }
 
     static Stream<String> solicitudesInvalidas() {
-        String base = "{\"codigo\":%s,\"nombre\":\"Córdoba\",\"simbolo\":\"C$\",\"activo\":true}";
+        String base = "{\"tipoCambio\":1.0000,\"codigo\":%s,\"nombre\":\"Córdoba\",\"simbolo\":\"C$\",\"activo\":true}";
         Stream<String> codigos = Stream.of("null", "\"\"", "\"NI\"", "\"NIOS\"", "\"123\"", "\"NÍO\"")
             .map(base::formatted);
         Stream<String> campos = Stream.of(
-            "{\"codigo\":\"NIO\",\"nombre\":\" \",\"simbolo\":\"C$\",\"activo\":true}",
-            "{\"codigo\":\"NIO\",\"nombre\":\"Córdoba\",\"simbolo\":\" \",\"activo\":true}",
-            "{\"codigo\":\"NIO\",\"nombre\":\"Córdoba\",\"simbolo\":\"C$\"}",
-            "{\"codigo\":\"NIO\",\"nombre\":\"" + "a".repeat(51) + "\",\"simbolo\":\"C$\",\"activo\":true}",
-            "{\"codigo\":\"NIO\",\"nombre\":\"Córdoba\",\"simbolo\":\"123456\",\"activo\":true}");
+            "{\"tipoCambio\":1.0000,\"codigo\":\"NIO\",\"nombre\":\" \",\"simbolo\":\"C$\",\"activo\":true}",
+            "{\"tipoCambio\":1.0000,\"codigo\":\"NIO\",\"nombre\":\"Córdoba\",\"simbolo\":\" \",\"activo\":true}",
+            "{\"tipoCambio\":1.0000,\"codigo\":\"NIO\",\"nombre\":\"Córdoba\",\"simbolo\":\"C$\"}",
+            "{\"tipoCambio\":1.0000,\"codigo\":\"NIO\",\"nombre\":\"" + "a".repeat(51) + "\",\"simbolo\":\"C$\",\"activo\":true}",
+            "{\"tipoCambio\":1.0000,\"codigo\":\"NIO\",\"nombre\":\"Córdoba\",\"simbolo\":\"123456\",\"activo\":true}");
         return Stream.concat(codigos, campos);
     }
 
@@ -93,9 +94,33 @@ class MonedaControllerTest {
     void actualizaConPut() throws Exception {
         when(service.actualizar(eq(1L), any(MonedaRequest.class))).thenReturn(respuesta());
         mvc.perform(put("/api/monedas/1").contentType(MediaType.APPLICATION_JSON)
-            .content("{\"codigo\":\"NIO\",\"nombre\":\"Córdoba\",\"simbolo\":\"C$\",\"activo\":true}"))
+            .content("{\"tipoCambio\":1.0000,\"codigo\":\"NIO\",\"nombre\":\"Córdoba\",\"simbolo\":\"C$\",\"activo\":true}"))
             .andExpect(status().isOk());
         verify(service).actualizar(eq(1L), any(MonedaRequest.class));
+    }
+
+    @Test
+    void creaDolarConTipoCambioDeCuatroDecimales() throws Exception {
+        when(service.crear(any())).thenReturn(new MonedaResponse(2L, "USD", "Dólar", "$", true, new BigDecimal("36.6243")));
+        mvc.perform(post("/api/monedas").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"codigo\":\"USD\",\"nombre\":\"Dólar\",\"simbolo\":\"$\",\"activo\":true,\"tipoCambio\":36.6243}"))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.tipoCambio").value(36.6243));
+        verify(service).crear(argThat(request -> new BigDecimal("36.6243").equals(request.tipoCambio())));
+    }
+
+    @ParameterizedTest
+    @MethodSource("tiposCambioInvalidos")
+    void rechazaTiposCambioInvalidos(String tipoCambio) throws Exception {
+        String body = "{\"codigo\":\"USD\",\"nombre\":\"Dólar\",\"simbolo\":\"$\",\"activo\":true,\"tipoCambio\":" + tipoCambio + "}";
+        mvc.perform(post("/api/monedas").contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/monedas/2").contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
+    static Stream<String> tiposCambioInvalidos() {
+        return Stream.of("null", "0", "-1", "0.00001", "36.62431", "100000000");
     }
 
     @Test
@@ -144,7 +169,7 @@ class MonedaControllerTest {
     void informaCodigoDuplicado() throws Exception {
         when(service.crear(any())).thenThrow(new ConflictoException("Código duplicado."));
         mvc.perform(post("/api/monedas").contentType(MediaType.APPLICATION_JSON)
-            .content("{\"codigo\":\"NIO\",\"nombre\":\"Córdoba\",\"simbolo\":\"C$\",\"activo\":true}"))
+            .content("{\"tipoCambio\":1.0000,\"codigo\":\"NIO\",\"nombre\":\"Córdoba\",\"simbolo\":\"C$\",\"activo\":true}"))
             .andExpect(status().isConflict());
     }
 }

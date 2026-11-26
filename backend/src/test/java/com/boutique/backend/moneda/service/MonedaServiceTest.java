@@ -1,6 +1,7 @@
 package com.boutique.backend.moneda.service;
 
 import java.util.List;
+import java.math.BigDecimal;
 import java.util.Optional;
 
 import com.boutique.backend.moneda.dto.MonedaRequest;
@@ -39,16 +40,18 @@ class MonedaServiceTest {
         moneda.setCodigo("NIO");
         moneda.setNombre("Córdoba");
         moneda.setSimbolo("C$");
+        moneda.setTipoCambio(new BigDecimal("1.0000"));
         return moneda;
     }
 
     @Test
     void normalizaCodigoYTextosAntesDeGuardar() {
         when(repository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
-        var response = service.crear(new MonedaRequest("nio", " Córdoba ", " C$ ", true));
+        var response = service.crear(new MonedaRequest("nio", " Córdoba ", " C$ ", true, BigDecimal.ONE));
         assertEquals("NIO", response.codigo());
         assertEquals("Córdoba", response.nombre());
         assertEquals("C$", response.simbolo());
+        assertEquals(new BigDecimal("1.0000"), response.tipoCambio());
         verify(repository).existsByCodigoIgnoreCase("NIO");
     }
 
@@ -56,7 +59,7 @@ class MonedaServiceTest {
     void rechazaCodigoDuplicadoIncluyendoMonedasInactivas() {
         when(repository.existsByCodigoIgnoreCase("NIO")).thenReturn(true);
         assertThrows(ConflictoException.class,
-            () -> service.crear(new MonedaRequest("nio", "Córdoba", "C$", false)));
+            () -> service.crear(new MonedaRequest("nio", "Córdoba", "C$", false, BigDecimal.ONE)));
         verify(repository, never()).saveAndFlush(any());
     }
 
@@ -64,7 +67,7 @@ class MonedaServiceTest {
     void traduceDuplicadoConcurrenteAConflicto() {
         when(repository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("codigo duplicado"));
         assertThrows(ConflictoException.class,
-            () -> service.crear(new MonedaRequest("NIO", "Córdoba", "C$", true)));
+            () -> service.crear(new MonedaRequest("NIO", "Córdoba", "C$", true, BigDecimal.ONE)));
     }
 
     @Test
@@ -72,7 +75,7 @@ class MonedaServiceTest {
         Moneda moneda = moneda();
         when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(moneda));
         when(repository.saveAndFlush(moneda)).thenReturn(moneda);
-        var response = service.actualizar(1L, new MonedaRequest("nio", " Córdoba actualizada ", "C$", false));
+        var response = service.actualizar(1L, new MonedaRequest("nio", " Córdoba actualizada ", "C$", false, BigDecimal.ONE));
         assertEquals(1L, response.id());
         assertEquals("Córdoba actualizada", response.nombre());
         assertFalse(response.activo());
@@ -86,7 +89,7 @@ class MonedaServiceTest {
         when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(moneda));
         when(repository.contarVentas(1L)).thenReturn(1L);
         assertThrows(ConflictoException.class,
-            () -> service.actualizar(1L, new MonedaRequest("EUR", "Euro", "€", true)));
+            () -> service.actualizar(1L, new MonedaRequest("EUR", "Euro", "€", true, BigDecimal.ONE)));
         assertEquals("NIO", moneda.getCodigo());
         assertEquals("Córdoba", moneda.getNombre());
         verify(repository, never()).saveAndFlush(any());
@@ -98,7 +101,7 @@ class MonedaServiceTest {
         when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(moneda));
         when(repository.contarVentas(1L)).thenReturn(0L);
         when(repository.saveAndFlush(moneda)).thenReturn(moneda);
-        var response = service.actualizar(1L, new MonedaRequest("EUR", "Euro", "€", true));
+        var response = service.actualizar(1L, new MonedaRequest("EUR", "Euro", "€", true, BigDecimal.ONE));
         assertEquals("EUR", response.codigo());
     }
 
@@ -108,7 +111,7 @@ class MonedaServiceTest {
         when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(moneda));
         when(repository.existsByCodigoIgnoreCaseAndIdNot("USD", 1L)).thenReturn(true);
         assertThrows(ConflictoException.class,
-            () -> service.actualizar(1L, new MonedaRequest("USD", "Dólar", "$", true)));
+            () -> service.actualizar(1L, new MonedaRequest("USD", "Dólar", "$", true, BigDecimal.ONE)));
         assertEquals("NIO", moneda.getCodigo());
         verify(repository, never()).saveAndFlush(any());
     }
@@ -123,6 +126,29 @@ class MonedaServiceTest {
         assertEquals("Córdoba", moneda.getNombre());
         verify(repository, never()).delete(any());
         verify(repository, never()).deleteById(any());
+    }
+
+    @Test
+    void guardaTipoCambioConCuatroDecimalesSinModificarElCodigo() {
+        var moneda = moneda();
+        moneda.setCodigo("USD");
+        moneda.setTipoCambio(new BigDecimal("36.6243"));
+        when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(moneda));
+        when(repository.saveAndFlush(moneda)).thenReturn(moneda);
+
+        var respuesta = service.actualizar(1L,
+            new MonedaRequest("USD", "Dólar", "$", true, new BigDecimal("36.6244")));
+
+        assertEquals(new BigDecimal("36.6244"), respuesta.tipoCambio());
+        assertEquals("USD", respuesta.codigo());
+        verify(repository, never()).contarVentas(any());
+    }
+
+    @Test
+    void rechazaTipoCambioDistintoDeUnoParaCordobas() {
+        assertThrows(ConflictoException.class, () -> service.crear(
+            new MonedaRequest("nio", "Córdoba", "C$", true, new BigDecimal("2.0000"))));
+        verify(repository, never()).saveAndFlush(any());
     }
 
     @Test

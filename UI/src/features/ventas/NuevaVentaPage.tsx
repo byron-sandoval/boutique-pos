@@ -382,8 +382,10 @@ function SelectorCliente({ clientes, clienteActualId, onClose, onSelect, onCreat
   const [seleccionado, setSeleccionado] = useState(clienteActualId)
   const id = useId()
   const consulta = normalizar(busqueda.trim())
+  const consultaCedula = consulta.replace(/[\s\p{Pd}]/gu, '')
   const coinciden = clientes.filter(cliente =>
-    [cliente.nombre, cliente.cedula, cliente.pasaporte, cliente.telefono].some(valor => normalizar(valor).includes(consulta)))
+    normalizar(cliente.nombre).includes(consulta)
+    || (consultaCedula.length > 0 && normalizar(cliente.cedula).replace(/[\s\p{Pd}]/gu, '').includes(consultaCedula)))
   const seleccionVisible = seleccionado === null || coinciden.some(cliente => cliente.id === seleccionado)
 
   if (creando) return <NuevoClienteVenta onClose={() => setCreando(false)} onSaved={onCreated} />
@@ -398,8 +400,8 @@ function SelectorCliente({ clientes, clienteActualId, onClose, onSelect, onCreat
       <div className="venta-cliente-filtros">
         <label className="venta-busqueda" htmlFor={id}>
           <Search size={17} aria-hidden="true" />
-          <input id={id} type="search" aria-label="Buscar por nombre, cédula, pasaporte o teléfono"
-            placeholder="Buscar por nombre, cédula, pasaporte o teléfono…" autoFocus
+          <input id={id} type="search" aria-label="Buscar por nombre o cédula"
+            placeholder="Buscar por nombre o cédula…" autoComplete="off" autoFocus
             value={busqueda} onChange={event => setBusqueda(event.target.value)}
             onKeyDown={event => { if (event.key === 'Enter') event.preventDefault() }} />
         </label>
