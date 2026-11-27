@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Save } from 'lucide-react'
+import { CloudUpload, FolderOpen, Save, Trash2 } from 'lucide-react'
 import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { empresaRequest } from './model'
@@ -19,23 +19,46 @@ export function EmpresaForm({ empresa, focusLogo = false, onClose, onSaved }: {
 }) {
   const { busy, error, save } = useSave()
   const [logoPreview, setLogoPreview] = useState<string>()
+  const [logoFile, setLogoFile] = useState<File>()
   const [logoError, setLogoError] = useState('')
   const logoInput = useRef<HTMLInputElement>(null)
+  const logoButton = useRef<HTMLButtonElement>(null)
+  const vistaPrevia = logoPreview ?? empresa?.logoUrl
 
   useEffect(() => {
-    if (focusLogo) logoInput.current?.focus()
+    if (focusLogo) logoButton.current?.focus()
   }, [focusLogo])
 
   useEffect(() => {
     if (logoPreview) return () => URL.revokeObjectURL(logoPreview)
   }, [logoPreview])
 
-  return <RecordDialog title={empresa ? 'Editar empresa' : 'Registrar empresa'} description="Configura los datos del negocio. Los campos con * son obligatorios." busy={busy} onClose={onClose}>
+  function quitarSeleccionLogo() {
+    setLogoFile(undefined)
+    setLogoPreview(undefined)
+    setLogoError('')
+    if (logoInput.current) logoInput.current.value = ''
+  }
+
+  function seleccionarLogo(archivos: FileList | null) {
+    if (!archivos?.length) return
+    const file = archivos[0]
+    if (archivos.length !== 1 || !logoFormats.includes(file.type) || file.size === 0 || file.size > maxLogoBytes) {
+      setLogoFile(undefined)
+      setLogoPreview(undefined)
+      setLogoError('Elige una sola imagen PNG, JPG o WebP de hasta 2 MB.')
+      return
+    }
+    setLogoError('')
+    setLogoFile(file)
+    setLogoPreview(URL.createObjectURL(file))
+  }
+
+  return <RecordDialog title={empresa ? 'Editar empresa' : 'Registrar empresa'} description="Configura los datos del negocio. Los campos con * son obligatorios." className="empresa-form-dialog" busy={busy} onClose={onClose}>
     <form className="business-form" onSubmit={event => {
       event.preventDefault()
       const form = new FormData(event.currentTarget)
-      const file = form.get('logo')
-      const logo = file instanceof File && file.name ? file : undefined
+      const logo = logoFile
       if (logoError) return
       void save(async () => {
         try {
@@ -72,23 +95,48 @@ export function EmpresaForm({ empresa, focusLogo = false, onClose, onSaved }: {
         <legend>Identidad del negocio</legend>
         <div className="business-fields">
           <label className="business-field-wide">Eslogan<input name="eslogan" maxLength={150} defaultValue={empresa?.eslogan ?? ''} /></label>
-          <label className="business-field-wide">Subir logo
-            <input ref={logoInput} name="logo" type="file" accept={logoFormats.join(',')} onChange={event => {
-              const file = event.currentTarget.files?.[0]
-              setLogoError('')
-              if (file && (!logoFormats.includes(file.type) || file.size > maxLogoBytes)) {
-                event.currentTarget.value = ''
-                setLogoPreview(undefined)
-                setLogoError('Elige una imagen PNG, JPG o WebP de hasta 2 MB.')
-                return
-              }
-              setLogoPreview(file ? URL.createObjectURL(file) : undefined)
-            }} />
-            <span className="business-help">PNG, JPG o WebP de hasta 2 MB.</span>
-          </label>
-          {logoPreview && !logoError && <img className="business-logo-preview business-field-wide" src={logoPreview} alt="Vista previa del logo" onError={() => setLogoError('No se pudo abrir la imagen seleccionada.')} />}
-          {!logoPreview && empresa?.logoUrl && <img className="business-logo-preview business-field-wide" src={empresa.logoUrl} alt="Logo actual" />}
-          {logoError && <p className="notice error business-field-wide" role="alert">{logoError}</p>}
+          <div className="business-field-wide empresa-logo-campo">
+            <span>Logo de la empresa</span>
+            <div className="empresa-logo-upload">
+              <div className="empresa-logo-zone" onDragOver={event => {
+                if (!event.dataTransfer.types.includes('Files')) return
+                event.preventDefault()
+                event.dataTransfer.dropEffect = busy ? 'none' : 'copy'
+              }} onDrop={event => {
+                event.preventDefault()
+                if (!busy) seleccionarLogo(event.dataTransfer.files)
+              }}>
+                <CloudUpload className="empresa-logo-icon" size={23} aria-hidden="true" />
+                <div className="empresa-logo-copy">
+                  <strong>Arrastra y suelta una imagen</strong>
+                  <span className="business-help">PNG, JPG o WebP · Máximo 2 MB</span>
+                  <input ref={logoInput} name="logo" type="file" accept={logoFormats.join(',')} hidden aria-label="Logo de la empresa"
+                    onChange={event => {
+                      seleccionarLogo(event.currentTarget.files)
+                      event.currentTarget.value = ''
+                    }} />
+                  <Button ref={logoButton} type="button" size="sm" onClick={() => logoInput.current?.click()}>
+                    <FolderOpen size={14} aria-hidden="true" />{vistaPrevia ? 'Cambiar archivo' : 'Seleccionar archivo'}
+                  </Button>
+                </div>
+              </div>
+              {vistaPrevia && (!logoPreview || !logoError) && <div className="empresa-logo-preview">
+                <span>{logoFile ? 'Vista previa' : 'Logo actual'}</span>
+                <div className="empresa-logo-thumbnail">
+                  <img src={vistaPrevia} alt={logoFile ? 'Vista previa del logo' : 'Logo actual'}
+                    onError={logoFile ? () => setLogoError('No se pudo abrir la imagen seleccionada.') : undefined} />
+                  {logoFile && <Button type="button" variant="destructive" size="icon-xs"
+                    title="Quitar logo seleccionado" aria-label="Quitar logo seleccionado" onClick={quitarSeleccionLogo}>
+                    <Trash2 size={13} aria-hidden="true" />
+                  </Button>}
+                </div>
+              </div>}
+            </div>
+            {logoError && <div className="notice error" role="alert">
+              <p>{logoError}</p>
+              <Button type="button" variant="outline" size="sm" onClick={quitarSeleccionLogo}>Quitar selección</Button>
+            </div>}
+          </div>
         </div>
       </fieldset>
       {error && <p className="notice error" role="alert">{error}</p>}
