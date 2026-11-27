@@ -22,7 +22,7 @@ export function TicketVenta({ venta, emisor, cliente, productos }: DatosTicket) 
       {emisor?.telefono && <p>Tel.: {emisor.telefono}</p>}
     </header>
     <div className="ticket-venta-datos">
-      <p className="ticket-venta-factura"><span>Factura</span><strong>{venta.numeroFactura}</strong></p>
+      <p className="ticket-venta-factura"><strong>Factura</strong><span>{venta.numeroFactura}</span></p>
       <p>{fecha.format(new Date(venta.fecha))}</p>
       <p>Cliente: {cliente}</p>
     </div>
@@ -32,8 +32,7 @@ export function TicketVenta({ venta, emisor, cliente, productos }: DatosTicket) 
         const producto = productos.get(linea.varianteId)
         return <tr key={linea.id}>
           <td>
-            <strong>{producto?.nombre ?? `Producto #${linea.varianteId}`}</strong>
-            {producto?.variante && <small>{producto.variante}</small>}
+            <strong>{producto?.nombre ?? `Producto #${linea.varianteId}`}{producto?.variante ? ` · ${producto.variante}` : ''}</strong>
             <small>{linea.cantidad} × {dinero.format(linea.precioUnitario)}</small>
           </td>
           <td>{dinero.format(Math.round(linea.precioUnitario * 100) * linea.cantidad / 100)}</td>
@@ -55,7 +54,7 @@ export function TicketVenta({ venta, emisor, cliente, productos }: DatosTicket) 
     </dl>
     <footer className="ticket-venta-pie">
       <p><strong>¡Gracias por su compra!</strong></p>
-      <p>Esperamos verle pronto.</p>
+      {emisor?.eslogan?.trim() && <p>{emisor.eslogan.trim()}</p>}
     </footer>
   </article>, document.body)
 }

@@ -28,7 +28,7 @@
   .venta-ticket p, .venta-ticket dl, .venta-ticket dd { margin: 0; }
   .ticket-venta-datos { margin-block: 2mm; padding-block: 2mm; border-block: 1px dashed #555; }
   .venta-ticket .ticket-venta-factura { display: flex; justify-content: space-between; gap: 2mm; margin-bottom: 2mm; }
-  .ticket-venta-factura strong { text-align: right; }
+  .ticket-venta-factura > :last-child { text-align: right; }
   .ticket-venta-productos { width: 100%; border-collapse: collapse; text-align: left; }
   .ticket-venta-productos :is(th, td) { padding: 1mm 0; vertical-align: top; }
   .ticket-venta-productos tr { break-inside: avoid; }

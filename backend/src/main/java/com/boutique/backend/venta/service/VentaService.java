@@ -80,7 +80,7 @@ public class VentaService {
         Moneda moneda = monedaRepository.findByCodigoIgnoreCaseAndActivoTrue("NIO")
             .orElseThrow(() -> new ConflictoException("Activa la moneda Córdoba (NIO) para registrar ventas."));
         var emisor = new VentaConfiguracionResponse.Emisor(empresa.getNombre(), empresa.getRuc(), empresa.getLogoUrl(),
-            sucursal.getDireccion(), sucursal.getTelefono() == null ? empresa.getTelefono() : sucursal.getTelefono());
+            sucursal.getDireccion(), sucursal.getTelefono() == null ? empresa.getTelefono() : sucursal.getTelefono(), empresa.getEslogan());
         return new VentaConfiguracionResponse(sucursal.getId(), moneda.getId(), empresa.getPorcentajeIva(), emisor);
     }
 

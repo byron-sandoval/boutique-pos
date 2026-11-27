@@ -185,49 +185,64 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
       </div>
     </section>
     <aside className="venta-derecha" aria-label="Cliente y carrito">
-      <Card className="venta-panel venta-cliente">
-        <span className="venta-cliente-icono"><UserRound size={20} aria-hidden="true" /></span>
-        <div className="venta-cliente-datos"><small>Cliente</small><strong>{cliente?.nombre ?? 'Consumidor final'}</strong></div>
-        <Button variant="outline" className="venta-cambiar-cliente" disabled={actualizar.busy}
-          onClick={() => setBuscandoCliente(true)}>
-          <UserRoundSearch size={16} aria-hidden="true" />Cambiar cliente
-        </Button>
-      </Card>
-      <Card className="venta-panel">
+      <Card className="venta-panel venta-carrito-panel">
         <h2 className="venta-panel-titulo"><ShoppingCart size={18} aria-hidden="true" />Carrito de venta</h2>
         <div className="venta-carrito">
+          <div className="venta-cliente">
+            <span className="venta-cliente-icono"><UserRound size={20} aria-hidden="true" /></span>
+            <div className="venta-cliente-datos"><small>Cliente</small><strong>{cliente?.nombre ?? 'Consumidor final'}</strong></div>
+            <Button variant="outline" className="venta-cambiar-cliente" disabled={actualizar.busy}
+              onClick={() => setBuscandoCliente(true)}>
+              <UserRoundSearch size={16} aria-hidden="true" />Cambiar cliente
+            </Button>
+          </div>
           {punto.series.length > 1 && <label className="venta-campo">Serie de factura
             <select value={serieId} disabled={actualizar.busy} onChange={event => setSerieId(Number(event.target.value))}>
               {punto.series.map(factura => <option key={factura.id} value={factura.id}>{factura.prefijo}</option>)}
             </select>
           </label>}
           {!serie && <p role="alert" className="notice error">Activa una serie de factura para esta sucursal.</p>}
+          <div className="venta-productos-toolbar">
+            <h3>Productos <span className="venta-productos-contador">{lineas.length}</span></h3>
+            <Button variant="ghost" size="sm" className="venta-limpiar" aria-label="Limpiar carrito" title="Limpiar carrito"
+              disabled={!lineas.length || actualizar.busy} onClick={limpiar}>
+              <Trash2 size={16} aria-hidden="true" />Limpiar
+            </Button>
+          </div>
           <div className="venta-lista-carrito" role="region" aria-label="Productos del carrito"
             tabIndex={lineas.length ? 0 : undefined}>
-            {!lineas.length ? <p className="venta-vacio">Agrega productos del catálogo para comenzar.</p>
-              : <ul className="venta-lineas">
-              {lineas.map(linea => <li key={linea.varianteId}>
-                <Foto articulo={linea.articulo} />
-                <div className="venta-linea-nombre">
-                  <strong>{linea.articulo.nombre}</strong>
-                  {detalleVariante(linea.variante) && <small>{detalleVariante(linea.variante)}</small>}
-                  <small>{moneda.format(linea.articulo.precio)}</small>
-                </div>
-                <div className="venta-cantidad">
+            <table className="venta-tabla-carrito">
+              <colgroup><col /><col className="venta-col-cantidad" /><col className="venta-col-subtotal" /><col className="venta-col-acciones" /></colgroup>
+              <thead><tr>
+                <th scope="col">Producto</th><th scope="col">Cantidad</th><th scope="col">Subtotal</th>
+                <th scope="col"><span className="sr-only">Acciones</span></th>
+              </tr></thead>
+              <tbody>{!lineas.length ? <tr><td colSpan={4} className="venta-carrito-vacio">
+                <p className="venta-vacio">Agrega productos del catálogo para comenzar.</p>
+              </td></tr> : lineas.map(linea => <tr key={linea.varianteId}>
+                <td><div className="venta-linea-producto">
+                  <Foto articulo={linea.articulo} />
+                  <div className="venta-linea-nombre">
+                    <strong>{linea.articulo.nombre}</strong>
+                    {detalleVariante(linea.variante) && <small>{detalleVariante(linea.variante)}</small>}
+                    <small>{moneda.format(linea.articulo.precio)}</small>
+                  </div>
+                </div></td>
+                <td><div className="venta-cantidad">
                   <Button variant="ghost" size="icon-sm" aria-label={`Quitar una unidad de ${linea.variante.sku}`}
                     disabled={actualizar.busy} onClick={() => ajustarCantidad(linea.variante, -1)}><Minus size={14} /></Button>
                   <span>{linea.cantidad}</span>
                   <Button variant="ghost" size="icon-sm" aria-label={`Agregar una unidad de ${linea.variante.sku}`}
                     disabled={actualizar.busy || linea.cantidad >= linea.variante.stock}
                     onClick={() => ajustarCantidad(linea.variante, 1)}><Plus size={14} /></Button>
-                </div>
-                <strong className="venta-linea-importe">{precio(linea.bruto)}</strong>
-                <Button variant="ghost" size="icon-sm" className="venta-quitar" aria-label={`Quitar ${linea.variante.sku} del carrito`}
-                  disabled={actualizar.busy} onClick={() => ajustarCantidad(linea.variante, -linea.cantidad)}><Trash2 size={15} /></Button>
-              </li>)}
-              </ul>}
+                </div></td>
+                <td className="venta-linea-importe"><strong>{precio(linea.bruto)}</strong></td>
+                <td><Button variant="ghost" size="icon-sm" className="venta-quitar" aria-label={`Quitar ${linea.variante.sku} del carrito`}
+                  disabled={actualizar.busy} onClick={() => ajustarCantidad(linea.variante, -linea.cantidad)}><Trash2 size={15} /></Button></td>
+              </tr>)}</tbody>
+            </table>
           </div>
-          <div className="venta-totales">
+          <div className="venta-totales venta-resumen-importes">
             <div><span>Subtotal</span><strong>{precio(lineas.reduce((suma, linea) => suma + linea.bruto, 0))}</strong></div>
             <label><span>Descuento (C$)</span><input inputMode="decimal" maxLength={13} value={descuento}
               onChange={event => setDescuento(event.target.value)} placeholder="0.00" disabled={!lineas.length} /></label>
@@ -235,9 +250,8 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
           </div>
           {!totales && <p className="notice error" role="alert">Revisa el descuento y el importe de la venta.</p>}
           <div className="venta-total"><span>Total a pagar</span><strong>{totales ? precio(totales.total) : '—'}</strong></div>
+          <p className="venta-metodos-etiqueta">Método de pago</p>
           <div className="venta-acciones venta-metodos-cobro">
-            <Button variant="destructive" size="icon" aria-label="Vaciar carrito" title="Vaciar carrito"
-              disabled={!lineas.length || actualizar.busy} onClick={limpiar}><Trash2 size={16} /></Button>
             <Button className="venta-cobrar"
               disabled={!punto.caja || !lineas.length || !totales || !serie || actualizar.busy || cobroIncierto}
               onClick={() => abrirCobro('EFECTIVO')}>

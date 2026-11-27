@@ -150,6 +150,7 @@ class VentaServiceTest {
     @Test
     void devuelveSucursalParaConsultarElCatalogoSinCajaAbierta() {
         autenticar();
+        sucursal.getEmpresa().setEslogan("Tu estilo, tu esencia");
         when(monedas.findByCodigoIgnoreCaseAndActivoTrue("NIO")).thenReturn(Optional.of(moneda));
 
         var configuracion = service.configuracion();
@@ -157,6 +158,7 @@ class VentaServiceTest {
         assertEquals(2L, configuracion.sucursalId());
         assertEquals(1L, configuracion.monedaId());
         assertEquals(new BigDecimal("15.00"), configuracion.porcentajeIva());
+        assertEquals("Tu estilo, tu esencia", configuracion.emisor().eslogan());
         verifyNoInteractions(cajas);
     }
 

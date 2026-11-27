@@ -20,6 +20,7 @@ export type VarianteDisponible = VarianteProducto & { stock: number }
 export type ArticuloVenta = Producto & { variantes: VarianteDisponible[] }
 export type EmisorTicket = {
   nombre: string
+  eslogan?: string | null
   ruc: string | null
   logoUrl: string | null
   direccion: string | null
