@@ -7,6 +7,14 @@ export function leerImporte(valor: string) {
   return Number(entero) * 100 + Number(decimal.padEnd(2, '0'))
 }
 
+export function convertirDolares(centavosUsd: number | null, tipoCambio: number | null | undefined) {
+  if (centavosUsd === null || !Number.isSafeInteger(centavosUsd) || centavosUsd < 0
+    || tipoCambio == null || !Number.isFinite(tipoCambio) || tipoCambio <= 0) return null
+  const tasa = BigInt(Math.round(tipoCambio * 10000))
+  const centavos = Number((BigInt(centavosUsd) * tasa + 5000n) / 10000n)
+  return centavos <= maximo ? centavos : null
+}
+
 export function calcularCobro(brutos: number[], descuento: number | null, porcentajeIva: number) {
   const subtotal = brutos.reduce((total, bruto) => total + bruto, 0)
   if (subtotal > maximo || !Number.isSafeInteger(subtotal) || descuento === null || descuento > subtotal) return null

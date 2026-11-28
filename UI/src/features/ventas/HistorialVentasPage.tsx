@@ -112,6 +112,9 @@ function AnularVentaDialog({ venta, onClose, onSaved }: {
       {venta.metodoPago === 'TARJETA' && <p className="business-help">
         La anulación no devuelve el pago a la tarjeta. Gestiona el reverso con la terminal o el banco.
       </p>}
+      {venta.pagoDolares && <p className="business-help">
+        Devuelve US$ {venta.pagoDolares.importeRecibido.toFixed(2)} y recupera {formatearImporte(venta.cambio, 'NIO')} de cambio.
+      </p>}
       <p className="business-help">La caja de esta venta debe seguir abierta. No se pueden anular ventas con devoluciones registradas.</p>
       <fieldset disabled={busy}>
         <label>Motivo de anulación
@@ -179,7 +182,11 @@ function DetalleVenta({ seleccion, onClose }: { seleccion: VentaResumen; onClose
           <div className="historial-venta-total"><dt>Total</dt><dd>{importe(venta.total)}</dd></div>
           {venta.referenciaPago && <div><dt>Referencia del voucher</dt><dd>{venta.referenciaPago}</dd></div>}
           {venta.importeRecibido !== null && <>
-            <div><dt>Efectivo recibido</dt><dd>{importe(venta.importeRecibido)}</dd></div>
+            {venta.pagoDolares && <>
+              <div><dt>Recibido en dólares</dt><dd>US$ {venta.pagoDolares.importeRecibido.toFixed(2)}</dd></div>
+              <div><dt>Tipo de cambio aplicado</dt><dd>C$ {venta.pagoDolares.tipoCambio.toFixed(4)}</dd></div>
+            </>}
+            {!venta.pagoDolares && <div><dt>Efectivo recibido</dt><dd>{importe(venta.importeRecibido)}</dd></div>}
             <div><dt>Cambio</dt><dd>{importe(venta.cambio)}</dd></div>
           </>}
         </dl>

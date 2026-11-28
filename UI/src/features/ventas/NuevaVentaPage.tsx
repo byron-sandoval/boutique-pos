@@ -11,7 +11,7 @@ import { cargarPuntoVenta, registrarClienteVenta, registrarVenta } from './data'
 import type { ArticuloVenta, ClienteVenta, PuntoVenta, VarianteDisponible } from './data'
 import { TicketVenta } from './TicketVenta'
 import type { DatosTicket } from './TicketVenta'
-import { calcularCobro, leerImporte } from './importes'
+import { calcularCobro, convertirDolares, leerImporte } from './importes'
 import './ventas.css'
 
 const moneda = new Intl.NumberFormat('es-NI', { style: 'currency', currency: 'NIO', currencyDisplay: 'narrowSymbol' })
@@ -43,6 +43,7 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
   const [serieId, setSerieId] = useState(punto.series[0]?.id ?? 0)
   const [descuento, setDescuento] = useState('')
   const [efectivo, setEfectivo] = useState('')
+  const [monedaRecibida, setMonedaRecibida] = useState<'NIO' | 'USD'>('NIO')
   const [metodoCobro, setMetodoCobro] = useState<'EFECTIVO' | 'TARJETA'>('EFECTIVO')
   const [referenciaPago, setReferenciaPago] = useState('')
   const [pagoAprobado, setPagoAprobado] = useState(false)
@@ -72,7 +73,8 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
   })
   const totales = calcularCobro(lineas.map(linea => linea.bruto), descuento.trim() ? leerImporte(descuento) : 0, punto.config.porcentajeIva)
   const recibido = leerImporte(efectivo)
-  const vuelto = totales && recibido !== null && recibido >= totales.total ? recibido - totales.total : null
+  const recibidoNio = monedaRecibida === 'USD' ? convertirDolares(recibido, punto.config.tipoCambioDolar) : recibido
+  const vuelto = totales && recibidoNio !== null && recibidoNio >= totales.total ? recibidoNio - totales.total : null
   const cobroValido = metodoCobro === 'EFECTIVO' ? vuelto !== null : referenciaPago.trim().length > 0 && pagoAprobado
   const cliente = punto.clientes.find(persona => persona.id === clienteId)
   const serie = punto.series.find(factura => factura.id === serieId)
@@ -92,6 +94,7 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
     setCarrito([])
     setDescuento('')
     setEfectivo('')
+    setMonedaRecibida('NIO')
     setClienteId(null)
   }
 
@@ -116,6 +119,7 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
     cobrar.clearError()
     setMetodoCobro(metodo)
     setEfectivo('')
+    setMonedaRecibida('NIO')
     setReferenciaPago('')
     setPagoAprobado(false)
     setCobrando(true)
@@ -124,12 +128,16 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
   function confirmarCobro() {
     const caja = punto.caja
     if (!caja || !serie || !totales || !cobroValido || !lineas.length || cobroIncierto) return
+    if (metodoCobro === 'EFECTIVO' && monedaRecibida === 'USD' && (!punto.config.tipoCambioDolar || recibido === null || recibidoNio === null)) return
     void cobrar.save(async () => {
       try {
         return await registrarVenta({
           sesionCajaId: caja.id, clienteId: cliente?.id ?? null, monedaId: punto.config.monedaId,
           serieFacturaId: serie.id, metodoPago: metodoCobro,
-          importeRecibido: metodoCobro === 'EFECTIVO' && recibido !== null ? recibido / 100 : null,
+          importeRecibido: metodoCobro === 'EFECTIVO' && recibidoNio !== null ? recibidoNio / 100 : null,
+          ...(metodoCobro === 'EFECTIVO' && monedaRecibida === 'USD' && recibido !== null && punto.config.tipoCambioDolar ? {
+            pagoDolares: { importeRecibido: recibido / 100, tipoCambioEsperado: punto.config.tipoCambioDolar },
+          } : {}),
           ...(metodoCobro === 'TARJETA' ? { referenciaPago: referenciaPago.trim() } : {}),
           totalEsperado: totales.total / 100,
           detalles: lineas.map(({ varianteId, cantidad }, indice) => ({ varianteId, cantidad, descuento: totales.descuentos[indice] / 100 })),
@@ -289,7 +297,20 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
       <form className="venta-dialogo" onSubmit={event => { event.preventDefault(); confirmarCobro() }}>
         <div className="venta-total"><span>Total a pagar</span><strong>{precio(totales.total)}</strong></div>
         {metodoCobro === 'EFECTIVO' ? <>
-        <label className="venta-cobro-campo">Efectivo recibido (C$)
+        <label className="venta-cobro-campo">Moneda recibida
+          <select value={monedaRecibida} disabled={cobrar.busy} onChange={event => {
+            setMonedaRecibida(event.currentTarget.value === 'USD' ? 'USD' : 'NIO')
+            setEfectivo('')
+            cobrar.clearError()
+          }}>
+            <option value="NIO">Córdobas (C$)</option>
+            {punto.config.tipoCambioDolar != null && <option value="USD">Dólares (US$)</option>}
+          </select>
+        </label>
+        {monedaRecibida === 'USD' && punto.config.tipoCambioDolar != null && <p className="business-help">
+          1 USD = C$ {punto.config.tipoCambioDolar.toLocaleString('es-NI', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}
+        </p>}
+        <label className="venta-cobro-campo">Efectivo recibido ({monedaRecibida === 'USD' ? 'US$' : 'C$'})
           <span className="venta-cobro-monto">
             <span className="venta-cobro-icono"><Banknote size={20} aria-hidden="true" /></span>
             <input name="efectivo" inputMode="decimal" value={efectivo} maxLength={13} autoFocus required disabled={cobrar.busy}
@@ -297,6 +318,9 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
           </span>
         </label>
         <div className="venta-cobro-campo">
+          {monedaRecibida === 'USD' && <p className="business-help">
+            Equivalente en córdobas: {recibidoNio === null ? '—' : precio(recibidoNio)}
+          </p>}
           <span>Cambio (C$)</span>
           <output className="venta-cobro-monto venta-cobro-vuelto" aria-label="Cambio en córdobas">
             <span className="venta-cobro-icono"><Coins size={20} aria-hidden="true" /></span>
@@ -328,6 +352,7 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
       className="venta-registrada" headingIcon={<CheckCircle size={22} aria-hidden="true" />} busy={false} onClose={() => setTicket(null)}>
       <div className="venta-dialogo">
         <div className="venta-totales">
+          {venta.pagoDolares && <div><span>Recibido en dólares</span><strong>US$ {montoDecimal.format(venta.pagoDolares.importeRecibido)}</strong></div>}
           <div><span>Total cobrado</span><strong>{moneda.format(venta.total)}</strong></div>
           {venta.metodoPago === 'TARJETA'
             ? <><div><span>Método de pago</span><strong>Tarjeta</strong></div>

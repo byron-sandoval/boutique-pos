@@ -48,7 +48,11 @@ export function TicketVenta({ venta, emisor, cliente, productos }: DatosTicket) 
         <div><dt>Pago con tarjeta</dt><dd>{dinero.format(venta.total)}</dd></div>
         {venta.referenciaPago && <div><dt>Referencia</dt><dd>{venta.referenciaPago}</dd></div>}
       </> : <>
-        <div><dt>Efectivo recibido</dt><dd>{dinero.format(venta.importeRecibido ?? 0)}</dd></div>
+        {venta.pagoDolares && <>
+          <div><dt>Recibido en dólares</dt><dd>US$ {venta.pagoDolares.importeRecibido.toFixed(2)}</dd></div>
+          <div><dt>Tipo de cambio</dt><dd>C$ {venta.pagoDolares.tipoCambio.toFixed(4)}</dd></div>
+        </>}
+        {!venta.pagoDolares && <div><dt>Efectivo recibido</dt><dd>{dinero.format(venta.importeRecibido ?? 0)}</dd></div>}
         <div><dt>Cambio</dt><dd>{dinero.format(venta.cambio)}</dd></div>
       </>}
     </dl>

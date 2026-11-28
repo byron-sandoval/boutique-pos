@@ -38,6 +38,7 @@ export type VentaRegistrada = {
   importeRecibido: number | null
   metodoPago: 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA'
   referenciaPago: string | null
+  pagoDolares?: { importeRecibido: number; tipoCambio: number; equivalenteCordobas: number } | null
   cambio: number
   detalles: { id: number; varianteId: number; cantidad: number; precioUnitario: number }[]
 }
@@ -45,7 +46,7 @@ export type VentaRegistrada = {
 export async function cargarPuntoVenta(signal: AbortSignal) {
   const [caja, config] = await Promise.all([
     obtenerCajaActual(signal),
-    api<{ sucursalId: number; monedaId: number; porcentajeIva: number; emisor?: EmisorTicket }>(
+    api<{ sucursalId: number; monedaId: number; porcentajeIva: number; emisor?: EmisorTicket; tipoCambioDolar?: number | null }>(
       'ventas/configuracion', { signal, readConflictDetail: true }),
   ])
   const sucursalId = caja?.sucursalId ?? config.sucursalId
@@ -88,6 +89,7 @@ export function registrarClienteVenta(datos: Pick<ClienteVenta, 'nombre' | 'cedu
 }
 
 type Cobro = {
+  pagoDolares?: { importeRecibido: number; tipoCambioEsperado: number }
   metodoPago: 'EFECTIVO' | 'TARJETA'
   referenciaPago?: string
   sesionCajaId: number
