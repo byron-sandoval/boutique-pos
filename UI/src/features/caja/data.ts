@@ -18,6 +18,7 @@ export type SesionCaja = {
   totalTransferencia: number
   cantidadVentas: number
   notas: string | null
+  dolares?: { recibido: number; contado: number | null; diferencia: number | null } | null
 }
 
 export async function obtenerCajaActual(signal: AbortSignal) {
@@ -41,10 +42,10 @@ export function abrirCaja(efectivoInicial: number) {
   })
 }
 
-export function cerrarCaja(id: number, efectivoCierre: number, notas: string | null) {
+export function cerrarCaja(id: number, efectivoCierre: number, notas: string | null, efectivoCierreUsd?: number) {
   return api<SesionCaja>(`cajas/${id}/cierre`, {
     method: 'PATCH',
-    body: JSON.stringify({ efectivoCierre, notas }),
+    body: JSON.stringify({ efectivoCierre, notas, efectivoCierreUsd }),
     readConflictDetail: true,
   })
 }

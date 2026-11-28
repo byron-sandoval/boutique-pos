@@ -19,12 +19,21 @@ function importe(valor: number | null) {
   return valor === null ? '—' : moneda.format(valor)
 }
 
+function tieneDolares(caja: SesionCaja) {
+  return (caja.dolares?.recibido ?? 0) > 0 || (caja.dolares?.contado ?? 0) > 0
+}
+
+function dolares(valor: number | null | undefined) {
+  return valor == null ? '—' : `US$ ${valor.toFixed(2)}`
+}
+
 function efectivoEsperado(caja: SesionCaja) {
+  if (caja.efectivoEsperado != null) return caja.efectivoEsperado
   return (Math.round(caja.efectivoInicial * 100) + Math.round(caja.totalEfectivo * 100)) / 100
 }
 
-function leerEfectivo(form: FormData) {
-  const monto = String(form.get('efectivo') ?? '').trim().replace(',', '.')
+function leerEfectivo(form: FormData, campo = 'efectivo') {
+  const monto = String(form.get(campo) ?? '').trim().replace(',', '.')
   if (!/^\d{1,12}(\.\d{1,2})?$/.test(monto)) {
     throw new Error('Escribe un monto válido con hasta dos decimales.')
   }
@@ -102,8 +111,12 @@ export function CajaPage() {
               <tbody>{cierres.result.data.content.map(caja => <tr key={caja.id}>
                 <th scope="row">#{caja.id}</th>
                 <td>{caja.cerradoEn ? fecha.format(new Date(caja.cerradoEn)) : '—'}</td>
-                <td>{importe(caja.totalVentas)}</td><td>{importe(caja.efectivoCierre)}</td>
-                <td>{importe(caja.diferencia)}</td>
+                <td>{importe(caja.totalVentas)}</td><td>{importe(caja.efectivoCierre)}
+                  {tieneDolares(caja) && <small className="block">{dolares(caja.dolares?.contado)}</small>}
+                </td>
+                <td>{importe(caja.diferencia)}
+                  {tieneDolares(caja) && <small className="block">{dolares(caja.dolares?.diferencia)}</small>}
+                </td>
                 <td><div className="business-table-actions">
                   <Button variant="outline" size="icon-sm" data-table-action="view" title="Ver cierre"
                     aria-label={`Ver cierre del turno ${caja.id}`} onClick={() => setDialogo({ tipo: 'detalle', caja })}>
@@ -139,7 +152,8 @@ function ResumenCaja({ caja }: { caja: SesionCaja }) {
     ...metodosPago.map(({ campo, nombre }) => [nombre, importe(caja[campo])]),
     ['Total vendido', importe(caja.totalVentas)],
     ['Cantidad de ventas', caja.cantidadVentas],
-    ['Efectivo esperado', importe(efectivoEsperado(caja))],
+    [tieneDolares(caja) ? 'Córdobas esperados' : 'Efectivo esperado', importe(efectivoEsperado(caja))],
+    ...(tieneDolares(caja) ? [['Dólares recibidos', dolares(caja.dolares?.recibido)]] : []),
   ]
   return <dl className="caja-resumen">
     {conceptos.map(([nombre, valor]) => <div key={nombre}>
@@ -152,6 +166,8 @@ function ResumenCaja({ caja }: { caja: SesionCaja }) {
 function DetalleCierre({ caja, onClose }: { caja: SesionCaja; onClose: () => void }) {
   const diferencia = caja.diferencia
   const estado = diferencia === null ? undefined : diferencia === 0 ? 'Cuadra' : diferencia < 0 ? 'Faltante' : 'Sobrante'
+  const diferenciaUsd = caja.dolares?.diferencia
+  const estadoUsd = diferenciaUsd == null ? undefined : diferenciaUsd === 0 ? 'Cuadra' : diferenciaUsd < 0 ? 'Faltante' : 'Sobrante'
 
   return <RecordDialog title="Detalle del cierre" description={`Turno #${caja.id} · Caja cerrada`}
     className="caja-detalle" busy={false} onClose={onClose}
@@ -178,12 +194,19 @@ function DetalleCierre({ caja, onClose }: { caja: SesionCaja; onClose: () => voi
         <section>
           <h3 className="caja-detalle-subtitulo"><Scale size={17} aria-hidden="true" />Arqueo de caja</h3>
           <dl className="caja-detalle-desglose">
-            <div><dt>Efectivo esperado</dt><dd>{importe(caja.efectivoEsperado)}</dd></div>
-            <div><dt>Efectivo contado</dt><dd>{importe(caja.efectivoCierre)}</dd></div>
+            <div><dt>{tieneDolares(caja) ? 'Córdobas esperados' : 'Efectivo esperado'}</dt><dd>{importe(caja.efectivoEsperado)}</dd></div>
+            <div><dt>{tieneDolares(caja) ? 'Córdobas contados' : 'Efectivo contado'}</dt><dd>{importe(caja.efectivoCierre)}</dd></div>
             <div className="caja-detalle-diferencia" data-estado={estado}>
               <dt>Diferencia</dt>
               <dd>{estado && <small>{estado}</small>} {importe(diferencia)}</dd>
             </div>
+            {tieneDolares(caja) && <>
+              <div><dt>Dólares esperados</dt><dd>{dolares(caja.dolares?.recibido)}</dd></div>
+              <div><dt>Dólares contados</dt><dd>{dolares(caja.dolares?.contado)}</dd></div>
+              <div className="caja-detalle-diferencia" data-estado={estadoUsd}>
+                <dt>Diferencia en dólares</dt><dd>{estadoUsd && <small>{estadoUsd}</small>} {dolares(diferenciaUsd)}</dd>
+              </div>
+            </>}
           </dl>
         </section>
       </div>
@@ -205,7 +228,7 @@ function FormularioTurno({ caja, onClose, onSaved }: {
 }) {
   const { busy, error, save } = useSave()
 
-  return <div className="business-page caja-turno">
+  return <div className={`business-page caja-turno${caja ? ' caja-turno-cierre' : ''}`}>
     <Card className="caja-turno-card">
       <header className="caja-turno-heading">
         <span className="caja-turno-icon">{caja ? <Lock size={23} aria-hidden="true" /> : <Wallet size={23} aria-hidden="true" />}</span>
@@ -218,7 +241,8 @@ function FormularioTurno({ caja, onClose, onSaved }: {
           const efectivo = leerEfectivo(form)
           if (!caja) return abrirCaja(efectivo)
           const notas = String(form.get('notas') ?? '').trim() || null
-          return cerrarCaja(caja.id, efectivo, notas)
+          const contadoUsd = tieneDolares(caja) ? leerEfectivo(form, 'efectivo-usd') : undefined
+          return cerrarCaja(caja.id, efectivo, notas, contadoUsd)
         }, onSaved)
       }}>
         <p className="caja-turno-intro">{caja
@@ -237,6 +261,13 @@ function FormularioTurno({ caja, onClose, onSaved }: {
           </div>
           {!caja && <p id="caja-fondo-ayuda">Cuenta los billetes y monedas. Si no hay efectivo, ingresa 0.</p>}
         </div>
+        {caja && tieneDolares(caja) && <div className="caja-turno-campo">
+          <label htmlFor="caja-efectivo-usd">Dólares esperados: {dolares(caja.dolares?.recibido)}</label>
+          <div className="caja-turno-monto">
+            <span aria-hidden="true">US$</span>
+            <input id="caja-efectivo-usd" name="efectivo-usd" inputMode="decimal" placeholder="0.00" maxLength={15} disabled={busy} required />
+          </div>
+        </div>}
         {caja && <div className="caja-turno-campo">
           <label htmlFor="caja-notas">Notas (opcional)</label>
           <textarea id="caja-notas" name="notas" rows={3} maxLength={5000} disabled={busy} />
