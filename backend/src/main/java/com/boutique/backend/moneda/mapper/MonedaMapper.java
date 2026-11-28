@@ -19,10 +19,11 @@ public class MonedaMapper {
         moneda.setNombre(request.nombre());
         moneda.setSimbolo(request.simbolo());
         moneda.setActivo(request.activo());
+        moneda.setTipoCambio(request.tipoCambio());
     }
 
     public MonedaResponse toResponse(Moneda moneda) {
         return new MonedaResponse(moneda.getId(), moneda.getCodigo(), moneda.getNombre(),
-            moneda.getSimbolo(), moneda.getActivo());
+            moneda.getSimbolo(), moneda.getActivo(), moneda.getTipoCambio());
     }
 }

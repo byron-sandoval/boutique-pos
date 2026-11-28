@@ -27,7 +27,6 @@ export function VarianteLoteDialog({ productos, productoInicial, onClose, onSave
 }) {
   const [productoId, setProductoId] = useState(productos.some(producto => String(producto.id) === productoInicial) ? productoInicial : '')
   const [seleccionados, setSeleccionados] = useState<string[]>([])
-  const [otrosColores, setOtrosColores] = useState('')
   const [tallas, setTallas] = useState('')
   const [filas, setFilas] = useState<Fila[] | null>(null)
   const [validacion, setValidacion] = useState('')
@@ -35,7 +34,7 @@ export function VarianteLoteDialog({ productos, productoInicial, onClose, onSave
   const producto = productos.find(item => String(item.id) === productoId)
 
   function prepararLote() {
-    const coloresLote = valoresUnicos([...seleccionados, ...otrosColores.split(',')])
+    const coloresLote = valoresUnicos(seleccionados)
     const tallasLote = valoresUnicos(tallas.split(','))
     if (!producto || (!coloresLote.length && !tallasLote.length)) {
       setValidacion('Selecciona un producto y agrega al menos un color o una talla.')
@@ -90,10 +89,9 @@ export function VarianteLoteDialog({ productos, productoInicial, onClose, onSave
           </div>
         </div>
         <div className="business-fields">
-          <label>Otros colores <input value={otrosColores} onChange={event => setOtrosColores(event.currentTarget.value)} placeholder="Vino, crema" /></label>
           <label>Tallas <input value={tallas} onChange={event => setTallas(event.currentTarget.value)} placeholder="S, M, L" /></label>
         </div>
-        <p className="business-help">Separa los valores con comas. Puedes dejar las tallas en blanco.</p>
+        <p className="business-help">Separa las tallas con comas. Puedes dejarlas en blanco.</p>
       </fieldset>
       {validacion && <p className="notice error" role="alert">{validacion}</p>}
       <div className="business-form-actions">

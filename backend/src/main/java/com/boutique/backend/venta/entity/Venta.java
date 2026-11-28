@@ -89,11 +89,20 @@ public class Venta {
     @Column(name = "metodo_pago", nullable = false, length = 20)
     private MetodoPago metodoPago;
 
+    @Column(name = "referencia_pago", length = 80)
+    private String referenciaPago;
+
     @Column(name = "tipo_cambio_aplicado", nullable = false, precision = 12, scale = 4)
     private BigDecimal tipoCambioAplicado = new BigDecimal("1.0000");
 
     @Column(name = "importe_recibido", nullable = true, precision = 12, scale = 2)
     private BigDecimal importeRecibido;
+
+    @Column(name = "efectivo_usd_recibido", precision = 12, scale = 2)
+    private BigDecimal efectivoUsdRecibido;
+
+    @Column(name = "tipo_cambio_efectivo_usd", precision = 12, scale = 4)
+    private BigDecimal tipoCambioEfectivoUsd;
 
     @Column(name = "cambio", nullable = false, precision = 12, scale = 2)
     private BigDecimal cambio = new BigDecimal("0.00");

@@ -165,4 +165,23 @@ class SesionCajaControllerTest {
             .andExpect(status().isMethodNotAllowed());
         verifyNoInteractions(service);
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"-0.01", "1.001", "1000000000000"})
+    void validaElConteoUsdConLaMismaPrecisionQueLaBase(String conteo) throws Exception {
+        mvc.perform(patch("/api/cajas/10/cierre").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"efectivoCierre\":0,\"efectivoCierreUsd\":" + conteo + "}"))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void explicaQueDebeContarLosDolaresSinOcultarElConflicto() throws Exception {
+        String mensaje = "Cuenta los dólares recibidos antes de cerrar la caja.";
+        when(service.cerrar(eq(10L), any())).thenThrow(new ConflictoException(mensaje));
+        mvc.perform(patch("/api/cajas/10/cierre").contentType(MediaType.APPLICATION_JSON)
+            .accept(MediaType.APPLICATION_JSON).content("{\"efectivoCierre\":0}"))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.detail").value(mensaje));
+    }
+
 }

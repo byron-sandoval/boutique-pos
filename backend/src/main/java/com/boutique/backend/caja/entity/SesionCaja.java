@@ -61,6 +61,9 @@ public class SesionCaja {
     @Column(name = "efectivo_cierre", nullable = true, precision = 14, scale = 2)
     private BigDecimal efectivoCierre;
 
+    @Column(name = "efectivo_cierre_usd", precision = 14, scale = 2)
+    private BigDecimal efectivoCierreUsd;
+
     @Column(name = "efectivo_esperado", nullable = true, precision = 14, scale = 2)
     private BigDecimal efectivoEsperado;
 

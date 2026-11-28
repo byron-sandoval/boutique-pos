@@ -46,13 +46,14 @@ class SesionCajaServiceTest {
     @Mock SesionCajaRepository cajas;
     @Mock UsuarioRepository usuarios;
     @Mock SucursalRepository sucursales;
+    @Mock com.boutique.backend.venta.repository.VentaRepository ventas;
     private SesionCajaService service;
     private Usuario usuario;
     private Sucursal sucursal;
 
     @BeforeEach
     void preparar() {
-        service = new SesionCajaService(cajas, usuarios, sucursales, new SesionCajaMapper());
+        service = new SesionCajaService(cajas, usuarios, sucursales, new SesionCajaMapper(), new SaldosCajaService(ventas));
         sucursal = new Sucursal();
         sucursal.setId(2L);
         usuario = new Usuario();
@@ -429,4 +430,51 @@ class SesionCajaServiceTest {
         assertThrows(AccessDeniedException.class, () -> service.obtenerPorId(10L));
         verifyNoInteractions(cajas);
     }
+
+    private void saldoUsd(Long cajaId, String recibido, String equivalente) {
+        var saldo = mock(com.boutique.backend.venta.repository.VentaRepository.SaldoDolares.class);
+        when(saldo.getCajaId()).thenReturn(cajaId);
+        when(saldo.getDolares()).thenReturn(new BigDecimal(recibido));
+        when(saldo.getEquivalenteCordobas()).thenReturn(new BigDecimal(equivalente));
+        when(ventas.saldosDolares(any())).thenReturn(java.util.List.of(saldo));
+    }
+
+
+    @Test
+    void cierreSeparaCordobasFisicosDeUsdYCalculaCadaDiferencia() {
+        var caja = prepararCierre();
+        caja.setEfectivoInicial(new BigDecimal("300.00"));
+        caja.setTotalEfectivo(new BigDecimal("500.00"));
+        saldoUsd(10L, "20.00", "732.49");
+        when(cajas.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        var respuesta = service.cerrar(10L, new SesionCajaCierreRequest(new BigDecimal("67.51"), null, new BigDecimal("19.00")));
+        assertEquals(new BigDecimal("67.51"), respuesta.efectivoEsperado());
+        assertEquals(new BigDecimal("0.00"), respuesta.diferencia());
+        assertEquals(new BigDecimal("20.00"), respuesta.dolares().recibido());
+        assertEquals(new BigDecimal("-1.00"), respuesta.dolares().diferencia());
+    }
+
+    @Test
+    void exigeContarLosDolaresAntesDeCerrarSiSeRecibieron() {
+        var caja = prepararCierre();
+        caja.setEfectivoInicial(new BigDecimal("300.00"));
+        caja.setTotalEfectivo(new BigDecimal("500.00"));
+        saldoUsd(10L, "20.00", "732.49");
+        var error = assertThrows(ConflictoException.class, () -> service.cerrar(10L,
+            new SesionCajaCierreRequest(new BigDecimal("67.51"), null)));
+        assertEquals("Cuenta los dólares recibidos antes de cerrar la caja.", error.getMessage());
+        verify(cajas, never()).save(any());
+    }
+
+    @Test
+    void permiteCeroDolaresContadosYRegistraElFaltanteCompleto() {
+        var caja = prepararCierre();
+        caja.setEfectivoInicial(new BigDecimal("300.00"));
+        caja.setTotalEfectivo(new BigDecimal("500.00"));
+        saldoUsd(10L, "20.00", "732.49");
+        when(cajas.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        var respuesta = service.cerrar(10L, new SesionCajaCierreRequest(new BigDecimal("67.51"), null, new BigDecimal("0.00")));
+        assertEquals(new BigDecimal("-20.00"), respuesta.dolares().diferencia());
+    }
+
 }

@@ -15,7 +15,10 @@ type Moneda = {
   nombre: string
   simbolo: string
   activo: boolean
+  tipoCambio: number | null
 }
+
+const formatoTipoCambio = new Intl.NumberFormat('es-NI', { minimumFractionDigits: 4, maximumFractionDigits: 4 })
 
 async function listarMonedas(signal: AbortSignal) {
   const monedas: Moneda[] = []
@@ -49,7 +52,7 @@ export function MonedasPage() {
       <div className="business-table-toolbar">
         <div className="business-section-heading">
           <span className="business-symbol"><Coins size={20} aria-hidden="true" /></span>
-          <div><h2>Listado de monedas</h2><p>Código, símbolo y estado de cada moneda.</p></div>
+          <div><h2>Listado de monedas</h2><p>Símbolo, tipo de cambio y estado de cada moneda.</p></div>
         </div>
         <Button onClick={() => abrirEditor(null)}><Plus size={16} />Nueva moneda</Button>
       </div>
@@ -64,15 +67,15 @@ export function MonedasPage() {
           <table className="business-table">
             <thead><tr>
               <th scope="col">Moneda</th>
-              <th scope="col">Código</th>
               <th scope="col">Símbolo</th>
+              <th scope="col">Tipo de cambio</th>
               <th scope="col">Estado</th>
               <th scope="col">Acciones</th>
             </tr></thead>
             <tbody>{result.data.map(moneda => <tr key={moneda.id}>
               <th scope="row"><span className="business-table-name"><Coins size={14} aria-hidden="true" />{moneda.nombre}</span></th>
-              <td>{moneda.codigo}</td>
               <td>{moneda.simbolo}</td>
+              <td className="tabular-nums whitespace-nowrap">{moneda.tipoCambio == null ? 'Sin configurar' : `C$ ${formatoTipoCambio.format(moneda.tipoCambio)}`}</td>
               <td><span className={`business-status ${moneda.activo ? '' : 'is-inactive'}`}>{moneda.activo ? 'Activa' : 'Inactiva'}</span></td>
               <td><div className="business-table-actions">
                 <Button variant="outline" size="icon-sm"
@@ -139,8 +142,11 @@ function MonedaForm({ moneda, onClose, onSaved }: {
   onSaved: () => void
 }) {
   const { busy, error, save } = useSave()
+  const [codigo, setCodigo] = useState(moneda?.codigo ?? '')
+  const [tipoCambio, setTipoCambio] = useState(moneda?.tipoCambio?.toFixed(4) ?? '')
+  const esCordoba = codigo.toUpperCase() === 'NIO'
   return <RecordDialog title={moneda ? 'Editar moneda' : 'Nueva moneda'}
-    description="Configura cómo se identifica esta moneda en los cobros."
+    description="Configura la moneda y su equivalencia en córdobas."
     busy={busy} onClose={onClose}>
     <form className="business-form" onSubmit={event => {
       event.preventDefault()
@@ -150,12 +156,16 @@ function MonedaForm({ moneda, onClose, onSaved }: {
         nombre: String(form.get('nombre') ?? '').trim(),
         simbolo: String(form.get('simbolo') ?? '').trim(),
         activo: form.get('activo') === 'on',
+        tipoCambio: Number(form.get('tipoCambio')),
       }
       const conflicto = moneda
         ? 'El código puede estar en uso por otra moneda o protegido por ventas registradas.'
         : 'Ya existe una moneda con ese código.'
       void save(async () => {
         if (!datos.nombre || !datos.simbolo) throw new Error('Escribe el nombre y el símbolo de la moneda.')
+        if (!/^\d{1,8}(\.\d{1,4})?$/.test(String(form.get('tipoCambio') ?? '')) || datos.tipoCambio <= 0) {
+          throw new Error('Escribe un tipo de cambio mayor que cero y con un máximo de cuatro decimales.')
+        }
         return api(moneda ? `monedas/${moneda.id}` : 'monedas', {
           method: moneda ? 'PUT' : 'POST',
           body: JSON.stringify(datos),
@@ -165,9 +175,15 @@ function MonedaForm({ moneda, onClose, onSaved }: {
       <fieldset disabled={busy}>
         <legend>Datos de la moneda</legend>
         <div className="business-fields">
-          <label>Código de tres letras<input name="codigo" defaultValue={moneda?.codigo ?? ''} pattern="[A-Za-z]{3}" maxLength={3} required autoFocus /></label>
+          <label>Código de tres letras<input name="codigo" value={codigo} onChange={event => setCodigo(event.currentTarget.value.toUpperCase())} pattern="[A-Za-z]{3}" maxLength={3} required autoFocus /></label>
           <label>Símbolo<input name="simbolo" defaultValue={moneda?.simbolo ?? ''} maxLength={5} required /></label>
           <label className="business-field-wide">Nombre<input name="nombre" defaultValue={moneda?.nombre ?? ''} maxLength={50} required /></label>
+          <label className="business-field-wide">Tipo de cambio (C$ por unidad)
+            <input name="tipoCambio" type="number" min="0.0001" max="99999999.9999" step="0.0001" required
+              readOnly={esCordoba} value={esCordoba ? '1.0000' : tipoCambio}
+              onChange={event => setTipoCambio(event.currentTarget.value)} />
+            <span className="business-help">{esCordoba ? 'El córdoba utiliza siempre 1.0000.' : `Córdobas por cada unidad de ${codigo || 'esta moneda'}. Ingresa la tasa oficial vigente.`}</span>
+          </label>
           <label className="business-checkbox business-field-wide"><input name="activo" type="checkbox" defaultChecked={moneda?.activo ?? true} />Moneda activa</label>
         </div>
       </fieldset>

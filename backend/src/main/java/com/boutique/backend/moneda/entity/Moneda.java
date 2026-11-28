@@ -1,5 +1,6 @@
 package com.boutique.backend.moneda.entity;
 
+import java.math.BigDecimal;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -33,4 +34,7 @@ public class Moneda {
 
     @Column(name = "activo", nullable = false)
     private Boolean activo = true;
+
+    @Column(name = "tipo_cambio", precision = 12, scale = 4)
+    private BigDecimal tipoCambio;
 }

@@ -2,6 +2,7 @@ package com.boutique.backend.venta.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -24,11 +25,14 @@ import com.boutique.backend.shared.exception.RecursoNoEncontradoException;
 import com.boutique.backend.usuario.entity.Usuario;
 import com.boutique.backend.usuario.repository.UsuarioRepository;
 import com.boutique.backend.venta.dto.DetalleVentaRequest;
+import com.boutique.backend.venta.dto.ResumenInicioResponse;
+import com.boutique.backend.venta.dto.VentaConfiguracionResponse;
 import com.boutique.backend.venta.dto.VentaRequest;
 import com.boutique.backend.venta.dto.VentaResponse;
 import com.boutique.backend.venta.dto.VentaResumenResponse;
 import com.boutique.backend.venta.entity.DetalleVenta;
 import com.boutique.backend.venta.entity.EstadoVenta;
+import com.boutique.backend.venta.entity.MetodoPago;
 import com.boutique.backend.venta.entity.Venta;
 import com.boutique.backend.venta.mapper.DetalleVentaMapper;
 import com.boutique.backend.venta.mapper.VentaMapper;
@@ -71,6 +75,25 @@ public class VentaService {
     private final VentaMapper ventaMapper;
     private final DetalleVentaMapper detalleMapper;
 
+    public VentaConfiguracionResponse configuracion() {
+        Sucursal sucursal = usuarioActual().getSucursal();
+        var empresa = sucursal.getEmpresa();
+        Moneda moneda = monedaRepository.findByCodigoIgnoreCaseAndActivoTrue("NIO")
+            .orElseThrow(() -> new ConflictoException("Activa la moneda Córdoba (NIO) para registrar ventas."));
+        var emisor = new VentaConfiguracionResponse.Emisor(empresa.getNombre(), empresa.getRuc(), empresa.getLogoUrl(),
+            sucursal.getDireccion(), sucursal.getTelefono() == null ? empresa.getTelefono() : sucursal.getTelefono(), empresa.getEslogan());
+        return new VentaConfiguracionResponse(sucursal.getId(), moneda.getId(), empresa.getPorcentajeIva(), emisor,
+            monedaRepository.findByCodigoIgnoreCaseAndActivoTrue("USD").map(Moneda::getTipoCambio)
+                .filter(tasa -> tasa.signum() > 0).orElse(null));
+    }
+
+    public ResumenInicioResponse resumenInicio(@NotNull LocalDate desde, @NotNull LocalDate hasta, EstadoVenta estado) {
+        Usuario usuario = usuarioActual();
+        Long usuarioPermitido = administradorConsulta(usuario) ? null : usuario.getId();
+        return ResumenInicio.consultar(ventaRepository, detalleRepository, clienteRepository, usuario.getSucursal().getId(),
+            usuarioPermitido, desde, hasta, estado);
+    }
+
     public Page<VentaResumenResponse> listar(@Positive Long sucursalId, @Positive Long sesionCajaId,
         EstadoVenta estado, @NotNull Pageable pageable) {
         Usuario usuario = usuarioActual();
@@ -111,6 +134,35 @@ public class VentaService {
         if ("NIO".equalsIgnoreCase(moneda.getCodigo()) && tipoCambio.compareTo(BigDecimal.ONE) != 0) {
             throw new ConflictoException("Las ventas en córdobas deben usar un tipo de cambio de 1.");
         }
+        String referenciaPago = request.referenciaPago() == null ? null : request.referenciaPago().trim();
+        if (request.metodoPago() == MetodoPago.TARJETA
+            && (referenciaPago == null || referenciaPago.isEmpty())) {
+            throw new ConflictoException("Ingresa la referencia del voucher del pago aprobado.");
+        }
+        if (request.metodoPago() != MetodoPago.TARJETA
+            && referenciaPago != null && !referenciaPago.isEmpty()) {
+            throw new ConflictoException("La referencia del voucher corresponde a un pago con tarjeta.");
+        }
+        BigDecimal recibido = request.importeRecibido();
+        BigDecimal tasaDolar = null;
+        if (request.pagoDolares() != null) {
+            if (!"NIO".equalsIgnoreCase(moneda.getCodigo()) || request.metodoPago() != MetodoPago.EFECTIVO) {
+                throw new ConflictoException("El pago en dólares requiere una venta en efectivo con total en córdobas.");
+            }
+            Moneda dolar = monedaRepository.findByCodigoParaVenta("USD")
+                .orElseThrow(() -> new ConflictoException("Configura el dólar en Monedas antes de cobrar."));
+            tasaDolar = dolar.getTipoCambio();
+            if (!Boolean.TRUE.equals(dolar.getActivo()) || tasaDolar == null || tasaDolar.signum() <= 0) {
+                throw new ConflictoException("Activa el dólar y configura su tipo de cambio en Monedas.");
+            }
+            if (tasaDolar.compareTo(request.pagoDolares().tipoCambioEsperado()) != 0) {
+                throw new ConflictoException("El tipo de cambio cambió. Actualiza la página antes de cobrar.");
+            }
+            recibido = request.pagoDolares().importeRecibido().multiply(tasaDolar).setScale(2, RoundingMode.HALF_UP);
+            if (request.importeRecibido() == null || recibido.compareTo(request.importeRecibido()) != 0) {
+                throw new ConflictoException("El equivalente en córdobas no coincide con el tipo de cambio vigente.");
+            }
+        }
         Cliente cliente = buscarCliente(request.clienteId());
         Map<Long, Integer> cantidades = acumularCantidades(request.detalles());
         Map<Long, VarianteProducto> variantes = varianteRepository.findAllById(cantidades.keySet()).stream()
@@ -125,7 +177,14 @@ public class VentaService {
             }
         }
         var calculo = calculadora.calcular(request.detalles(), variantes, tipoCambio,
-            sucursal.getEmpresa().getPorcentajeIva(), request.metodoPago(), request.importeRecibido());
+            sucursal.getEmpresa().getPorcentajeIva(), request.metodoPago(), recibido);
+        if (request.totalEsperado() != null && request.totalEsperado().compareTo(calculo.total()) != 0) {
+            throw new ConflictoException("El total cambió. Revisa los precios y el importe antes de volver a cobrar.");
+        }
+
+        if (request.pagoDolares() != null) {
+            cajaService.validarCambioDolares(caja, calculo.cambio(), request.pagoDolares().importeRecibido());
+        }
 
         // El orden por variante es estable. Todos los cambios se revierten si cualquier paso falla.
         cantidades.forEach((varianteId, cantidad) -> stockService.retirar(varianteId, sucursal.getId(), cantidad));
@@ -146,9 +205,14 @@ public class VentaService {
         venta.setIva(calculo.iva());
         venta.setTotal(calculo.total());
         venta.setMetodoPago(request.metodoPago());
+        venta.setReferenciaPago(request.metodoPago() == MetodoPago.TARJETA ? referenciaPago : null);
         venta.setTipoCambioAplicado(tipoCambio);
         venta.setImporteRecibido(calculo.importeRecibido());
         venta.setCambio(calculo.cambio());
+        if (request.pagoDolares() != null) {
+            venta.setEfectivoUsdRecibido(request.pagoDolares().importeRecibido());
+            venta.setTipoCambioEfectivoUsd(tasaDolar);
+        }
         try {
             Venta guardada = ventaRepository.saveAndFlush(venta);
             List<DetalleVenta> detalles = calculo.lineas().stream().map(linea -> {

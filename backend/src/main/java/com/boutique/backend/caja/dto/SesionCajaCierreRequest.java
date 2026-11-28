@@ -9,6 +9,10 @@ import jakarta.validation.constraints.Size;
 
 public record SesionCajaCierreRequest(
     @NotNull @DecimalMin("0.00") @Digits(integer = 12, fraction = 2) BigDecimal efectivoCierre,
-    @Size(max = 5000) String notas
+    @Size(max = 5000) String notas,
+    @DecimalMin("0.00") @Digits(integer = 12, fraction = 2) BigDecimal efectivoCierreUsd
 ) {
+    public SesionCajaCierreRequest(BigDecimal efectivoCierre, String notas) {
+        this(efectivoCierre, notas, null);
+    }
 }

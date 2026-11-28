@@ -200,6 +200,34 @@
 .business-dialog :disabled { opacity: .65; }
 .business-help { color: var(--panel-text-muted); font-size: 11px; font-weight: 400; line-height: 1.5; }
 .business-logo-preview { width: 140px; height: 88px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; object-fit: contain; }
+.business-dialog.empresa-form-dialog { width: min(640px, calc(100vw - 24px)); }
+.empresa-form-dialog .business-dialog-heading { padding-block: 12px 10px; }
+.empresa-form-dialog .business-dialog-heading p { margin-top: 4px; }
+.empresa-form-dialog .business-form { padding-bottom: 12px; }
+.empresa-form-dialog .business-form fieldset { margin-block: 12px; }
+.empresa-form-dialog .business-form legend { margin-bottom: 8px; }
+.empresa-form-dialog .business-fields { gap: 8px 12px; }
+.empresa-form-dialog .business-fields label { gap: 4px; }
+.business-dialog.empresa-form-dialog :is(input:not([type='checkbox']), select, textarea) { padding-block: 6px; }
+.business-dialog.empresa-form-dialog textarea { min-height: 44px; }
+.empresa-form-dialog .business-form-actions { padding-top: 10px; }
+.empresa-logo-campo { display: grid; gap: 6px; min-width: 0; }
+.empresa-logo-campo > span { font-size: 12px; font-weight: 500; }
+.empresa-logo-upload { display: grid; gap: 10px; }
+.empresa-logo-upload:has(.empresa-logo-preview) { grid-template-columns: minmax(0, 1fr) 112px; }
+.empresa-logo-zone { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px; border: 1px dashed color-mix(in srgb, var(--primary) 50%, var(--border)); border-radius: 9px; background: color-mix(in srgb, var(--primary) 7%, var(--card)); }
+.empresa-logo-zone:focus-within, .empresa-logo-zone:hover { border-color: var(--primary); }
+.empresa-logo-icon { flex-shrink: 0; color: var(--primary); }
+.empresa-logo-copy { display: grid; justify-items: start; gap: 5px; min-width: 0; }
+.empresa-logo-copy strong { font-size: 13px; font-weight: 600; }
+.empresa-logo-preview { display: grid; align-content: start; gap: 5px; min-width: 0; padding: 6px; border-radius: 9px; background: var(--accent); color: var(--accent-foreground); font-size: 11px; font-weight: 600; }
+.empresa-logo-thumbnail { position: relative; height: 70px; }
+.empresa-logo-thumbnail img { width: 100%; height: 100%; border-radius: 6px; background: var(--card); object-fit: contain; }
+.empresa-logo-thumbnail button { position: absolute; top: 3px; right: 3px; background-color: var(--card); }
+@media (max-width: 440px) {
+  .empresa-logo-upload:has(.empresa-logo-preview) { grid-template-columns: minmax(0, 1fr); }
+  .empresa-logo-preview { width: 112px; }
+}
 .business-fields .business-checkbox { display: flex; align-items: center; gap: 9px; }
 .business-checkbox input { width: 16px; height: 16px; accent-color: var(--primary); }
 .business-form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding-top: 18px; border-top: 1px solid var(--border); }

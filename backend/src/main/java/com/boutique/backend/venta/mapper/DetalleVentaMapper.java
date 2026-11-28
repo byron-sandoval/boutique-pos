@@ -7,7 +7,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class DetalleVentaMapper {
     public DetalleVentaResponse toResponse(DetalleVenta detalle) {
-        return new DetalleVentaResponse(detalle.getId(), detalle.getVariante().getId(), detalle.getCantidad(),
-            detalle.getPrecioUnitario(), detalle.getDescuento(), detalle.getMonto());
+        var variante = detalle.getVariante();
+        return new DetalleVentaResponse(detalle.getId(), variante.getId(), detalle.getCantidad(),
+            detalle.getPrecioUnitario(), detalle.getDescuento(), detalle.getMonto(),
+            variante.getProducto() == null ? null : variante.getProducto().getNombre(), variante.getSku(),
+            variante.getTalla(), variante.getColor());
     }
 }

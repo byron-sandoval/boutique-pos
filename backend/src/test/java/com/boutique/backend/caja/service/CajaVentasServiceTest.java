@@ -26,12 +26,13 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class CajaVentasServiceTest {
     @Mock SesionCajaRepository repository;
+    @Mock com.boutique.backend.venta.repository.VentaRepository ventas;
     private CajaVentasService service;
     private SesionCaja caja;
 
     @BeforeEach
     void preparar() {
-        service = new CajaVentasService(repository);
+        service = new CajaVentasService(repository, new SaldosCajaService(ventas));
         caja = new SesionCaja();
         caja.setId(1L);
         Sucursal sucursal = new Sucursal();
@@ -193,4 +194,49 @@ class CajaVentasServiceTest {
         assertThrows(ConflictoException.class, () -> service.obtenerParaAnulacion(1L, 2L));
         verify(repository, never()).save(any());
     }
+
+    @Test
+    void explicaQueNoSePuedeAnularLaVentaDeUnaCajaCerrada() {
+        caja.setEstado(EstadoCaja.CERRADA);
+        when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(caja));
+        var error = assertThrows(ConflictoException.class, () -> service.obtenerParaAnulacion(1L, 2L));
+        assertEquals("No puedes anular esta venta porque la caja donde se registró ya está cerrada.", error.getMessage());
+        verify(repository, never()).save(any());
+    }
+
+    private void saldoUsd(Long cajaId, String recibido, String equivalente) {
+        var saldo = mock(com.boutique.backend.venta.repository.VentaRepository.SaldoDolares.class);
+        when(saldo.getCajaId()).thenReturn(cajaId);
+        when(saldo.getDolares()).thenReturn(new BigDecimal(recibido));
+        when(saldo.getEquivalenteCordobas()).thenReturn(new BigDecimal(equivalente));
+        when(ventas.saldosDolares(any())).thenReturn(java.util.List.of(saldo));
+    }
+
+
+    @Test
+    void cambioUsdSoloUsaLosCordobasFisicosYNoSuEquivalenteContable() {
+        caja.setEfectivoInicial(new BigDecimal("300.00"));
+        caja.setTotalEfectivo(new BigDecimal("500.00"));
+        saldoUsd(1L, "20.00", "732.49");
+        assertDoesNotThrow(() -> service.validarCambioDolares(caja, new BigDecimal("67.51"), BigDecimal.TEN));
+        assertThrows(ConflictoException.class, () -> service.validarCambioDolares(caja, new BigDecimal("67.52"), BigDecimal.TEN));
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void anulaUsdDevolviendoDolaresOriginalesYRecuperandoCambioNio() {
+        caja.setEfectivoInicial(new BigDecimal("300.00"));
+        caja.setTotalEfectivo(new BigDecimal("500.00"));
+        saldoUsd(1L, "20.00", "732.49");
+        var venta = new com.boutique.backend.venta.entity.Venta();
+        venta.setMetodoPago(MetodoPago.EFECTIVO);
+        venta.setEfectivoUsdRecibido(new BigDecimal("20.00"));
+        venta.setImporteRecibido(new BigDecimal("732.49"));
+        assertDoesNotThrow(() -> service.validarAnulacion(caja, venta, new BigDecimal("500.00")));
+        venta.setEfectivoUsdRecibido(new BigDecimal("21.00"));
+        assertThrows(ConflictoException.class, () -> service.validarAnulacion(caja, venta, new BigDecimal("500.00")));
+        venta.setEfectivoUsdRecibido(null);
+        assertThrows(ConflictoException.class, () -> service.validarAnulacion(caja, venta, new BigDecimal("500.00")));
+    }
+
 }

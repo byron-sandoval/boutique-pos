@@ -1,9 +1,9 @@
 .business-dialog.product-form-dialog {
-  width: min(680px, calc(100vw - 24px));
+  width: min(640px, calc(100vw - 24px));
 }
 
 .product-form-dialog .business-dialog-heading {
-  padding-block: 16px 12px;
+  padding-block: 12px 10px;
 }
 
 .product-form-dialog .business-dialog-heading p {
@@ -11,11 +11,11 @@
 }
 
 .product-form-dialog .business-form {
-  padding-bottom: 16px;
+  padding-bottom: 12px;
 }
 
 .product-form-dialog .business-form fieldset {
-  margin-block: 14px;
+  margin-block: 12px;
 }
 
 .product-form-dialog .business-form legend {
@@ -23,7 +23,7 @@
 }
 
 .product-form-dialog .business-fields {
-  gap: 10px 14px;
+  gap: 8px 12px;
 }
 
 .product-form-dialog .business-fields label {
@@ -31,15 +31,15 @@
 }
 
 .business-dialog.product-form-dialog :is(input:not([type='checkbox']), select, textarea) {
-  padding-block: 7px;
+  padding-block: 6px;
 }
 
 .business-dialog.product-form-dialog textarea {
-  min-height: 50px;
+  min-height: 44px;
 }
 
 .product-form-dialog .business-form-actions {
-  padding-top: 12px;
+  padding-top: 10px;
 }
 
 .product-upload {
@@ -56,7 +56,7 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
-  padding: 12px;
+  padding: 10px;
   border: 1px dashed color-mix(in srgb, var(--primary) 50%, var(--border));
   border-radius: 9px;
   background: color-mix(in srgb, var(--primary) 7%, var(--card));

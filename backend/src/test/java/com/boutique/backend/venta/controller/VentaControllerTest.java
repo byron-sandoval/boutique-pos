@@ -64,7 +64,7 @@ class VentaControllerTest {
         return new VentaResponse(10L, 2L, 7L, null, 1L, 3L, 5L, 8L, "FAC-000008", Instant.now(),
             new BigDecimal("200.00"), new BigDecimal("20.00"), new BigDecimal("27.00"), new BigDecimal("207.00"),
             MetodoPago.EFECTIVO, new BigDecimal("1.0000"), new BigDecimal("250.00"), new BigDecimal("43.00"),
-            EstadoVenta.COMPLETADA, null, null, null, List.of());
+            EstadoVenta.COMPLETADA, null, null, null, List.of(), null, "NIO", "admin");
     }
 
     @Test
@@ -152,7 +152,7 @@ class VentaControllerTest {
         VentaResponse anulada = new VentaResponse(10L, 2L, 7L, null, 1L, 3L, 5L, 8L, "FAC-000008", Instant.now(),
             new BigDecimal("200.00"), new BigDecimal("20.00"), new BigDecimal("27.00"), new BigDecimal("207.00"),
             MetodoPago.EFECTIVO, new BigDecimal("1.0000"), new BigDecimal("250.00"), new BigDecimal("43.00"),
-            EstadoVenta.ANULADA, "Error de facturación", Instant.now(), 7L, List.of());
+            EstadoVenta.ANULADA, "Error de facturación", Instant.now(), 7L, List.of(), null, "NIO", "admin");
         when(anulacionService.anular(eq(10L), any())).thenReturn(anulada);
         mvc.perform(patch("/api/ventas/10/anulacion").contentType(MediaType.APPLICATION_JSON)
             .content("{\"motivo\":\"Error de facturación\"}"))
@@ -188,10 +188,12 @@ class VentaControllerTest {
 
     @Test
     void comunicaConflictosDeAnulacion() throws Exception {
-        when(anulacionService.anular(eq(10L), any())).thenThrow(new ConflictoException("Caja cerrada."));
+        when(anulacionService.anular(eq(10L), any())).thenThrow(new ConflictoException("No puedes anular esta venta porque la caja donde se registró ya está cerrada."));
         mvc.perform(patch("/api/ventas/10/anulacion").contentType(MediaType.APPLICATION_JSON)
-            .content("{\"motivo\":\"Error\"}"))
-            .andExpect(status().isConflict());
+            .accept(MediaType.APPLICATION_JSON).content("{\"motivo\":\"Error\"}"))
+            .andExpect(status().isConflict())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.detail").value("No puedes anular esta venta porque la caja donde se registró ya está cerrada."));
     }
 
     @Test
@@ -201,4 +203,21 @@ class VentaControllerTest {
             .content("{\"motivo\":\"Error\"}"))
             .andExpect(status().isNotFound());
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{}",
+        "{\"importeRecibido\":-1,\"tipoCambioEsperado\":37}",
+        "{\"importeRecibido\":1.001,\"tipoCambioEsperado\":37}",
+        "{\"importeRecibido\":10,\"tipoCambioEsperado\":0}",
+        "{\"importeRecibido\":10,\"tipoCambioEsperado\":36.62431}"
+    })
+    void validaMontoYTasaDelPagoUsdAntesDeLlamarAlServicio(String pago) throws Exception {
+        String base = VALIDA.strip();
+        String body = base.substring(0, base.length() - 1) + ",\"pagoDolares\":" + pago + "}";
+        mvc.perform(post("/api/ventas").contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
 }

@@ -329,4 +329,24 @@ class VentaAnulacionServiceTest {
 
         verifyNoInteractions(usuarios, ventas, detalles, cajas, stock, devoluciones);
     }
+
+    @Test
+    void anularUsdConservaPagoOriginalYValidaSaldosAntesDeDevolverStock() {
+        prepararVentaBloqueada();
+        venta.setEfectivoUsdRecibido(new BigDecimal("10.00"));
+        venta.setTipoCambioEfectivoUsd(new BigDecimal("37.0000"));
+        venta.setImporteRecibido(new BigDecimal("370.00"));
+        venta.setCambio(new BigDecimal("163.00"));
+        when(detalles.findByVentaIdOrderByIdAsc(10L)).thenReturn(List.of(detalle(4L, 2)));
+        when(ventas.saveAndFlush(venta)).thenReturn(venta);
+        var respuesta = service.anular(10L, motivo());
+        assertEquals(EstadoVenta.ANULADA, respuesta.estado());
+        assertEquals(new BigDecimal("37.0000"), respuesta.pagoDolares().tipoCambio());
+        assertEquals(new BigDecimal("10.00"), respuesta.pagoDolares().importeRecibido());
+        var orden = inOrder(cajas, stock);
+        orden.verify(cajas).validarAnulacion(caja, venta, new BigDecimal("207.00"));
+        orden.verify(cajas).anularVenta(caja, new BigDecimal("207.00"), MetodoPago.EFECTIVO);
+        orden.verify(stock).ingresar(4L, 2L, 2);
+    }
+
 }

@@ -1,6 +1,8 @@
 package com.boutique.backend.moneda.service;
 
 import java.util.Locale;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 import com.boutique.backend.moneda.dto.MonedaRequest;
 import com.boutique.backend.moneda.dto.MonedaResponse;
@@ -67,8 +69,12 @@ public class MonedaService {
     }
 
     private MonedaRequest normalizar(MonedaRequest request) {
-        return new MonedaRequest(request.codigo().toUpperCase(Locale.ROOT), request.nombre().trim(),
-            request.simbolo().trim(), request.activo());
+        String codigo = request.codigo().toUpperCase(Locale.ROOT);
+        if ("NIO".equals(codigo) && request.tipoCambio().compareTo(BigDecimal.ONE) != 0) {
+            throw new ConflictoException("El tipo de cambio del córdoba debe ser 1.0000.");
+        }
+        return new MonedaRequest(codigo, request.nombre().trim(), request.simbolo().trim(), request.activo(),
+            request.tipoCambio().setScale(4, RoundingMode.UNNECESSARY));
     }
 
     private void validarCodigo(String codigo, Long id) {

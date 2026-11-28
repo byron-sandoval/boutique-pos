@@ -1,6 +1,8 @@
 package com.boutique.backend.venta.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -111,7 +113,8 @@ class VentaServiceTest {
     }
 
     private void autenticar(String rol) {
-        Jwt jwt = Jwt.withTokenValue("prueba").header("alg", "RS256").subject("keycloak-7").build();
+        Jwt jwt = Jwt.withTokenValue("prueba").header("alg", "RS256").subject("keycloak-7")
+            .claim("preferred_username", rol.equals("ROLE_ADMIN") ? "admin" : "cajero").build();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of(new SimpleGrantedAuthority(rol))));
         when(usuarios.findByKeycloakId("keycloak-7")).thenReturn(Optional.of(usuario));
     }
@@ -142,6 +145,75 @@ class VentaServiceTest {
     private VentaRequest solicitud() {
         return new VentaRequest(5L, null, 1L, 3L, MetodoPago.EFECTIVO, new BigDecimal("1.0000"),
             new BigDecimal("250.00"), List.of(new DetalleVentaRequest(4L, 2, new BigDecimal("20.00"))));
+    }
+
+    @Test
+    void devuelveSucursalParaConsultarElCatalogoSinCajaAbierta() {
+        autenticar();
+        sucursal.getEmpresa().setEslogan("Tu estilo, tu esencia");
+        when(monedas.findByCodigoIgnoreCaseAndActivoTrue("NIO")).thenReturn(Optional.of(moneda));
+
+        var configuracion = service.configuracion();
+
+        assertEquals(2L, configuracion.sucursalId());
+        assertEquals(1L, configuracion.monedaId());
+        assertEquals(new BigDecimal("15.00"), configuracion.porcentajeIva());
+        assertEquals("Tu estilo, tu esencia", configuracion.emisor().eslogan());
+        verifyNoInteractions(cajas);
+    }
+
+    @Test
+    void inicioMuestraCerosSinVentasYActualizaLosTotalesConVentasReales() {
+        autenticar();
+        var zona = ZoneId.of("America/Managua");
+        var hoy = LocalDate.now(zona);
+        when(clientes.countByActivoTrue()).thenReturn(2L);
+
+        var vacio = service.resumenInicio(hoy, hoy, null);
+        assertEquals(0, vacio.facturasDia());
+        assertEquals(BigDecimal.ZERO, vacio.ventasDia());
+        assertEquals(BigDecimal.ZERO, vacio.ventasMes());
+        assertTrue(vacio.recientes().isEmpty());
+        assertEquals(2L, vacio.clientesActivos());
+
+        var venta = new Venta();
+        venta.setFecha(hoy.atTime(10, 30).atZone(zona).toInstant());
+        venta.setTotal(new BigDecimal("25.00"));
+        venta.setTipoCambioAplicado(new BigDecimal("36.50"));
+        when(ventas.completadasParaResumen(eq(2L), eq(7L), any(), any())).thenReturn(List.of(venta));
+
+        var resumen = service.resumenInicio(hoy, hoy, EstadoVenta.ANULADA);
+        assertEquals(1, resumen.facturasDia());
+        assertEquals(new BigDecimal("912.50"), resumen.ventasDia());
+        assertEquals(resumen.ventasDia(), resumen.ventasMes());
+        assertEquals(resumen.ventasDia(), resumen.series().dia().get(2));
+        assertEquals(resumen.ventasDia(), resumen.series().semana().get(6));
+        verify(ventas).recientesParaResumen(eq(2L), eq(7L), any(), any(),
+            eq(EstadoVenta.ANULADA), eq(PageRequest.of(0, 8)));
+    }
+
+    @Test
+    void inicioMuestraElUsernameDelVendedorAunqueConsulteOtroUsuario() {
+        autenticar("ROLE_ADMIN");
+        var vendedor = new Usuario();
+        vendedor.setId(9L);
+        vendedor.setKeycloakId("keycloak-9");
+        vendedor.setUsername("Byron");
+        vendedor.setNombre("Byron Sand");
+        var venta = new Venta();
+        venta.setId(10L);
+        venta.setUsuario(vendedor);
+        venta.setTotal(new BigDecimal("500.00"));
+        venta.setTipoCambioAplicado(BigDecimal.ONE);
+        var hoy = LocalDate.now(ZoneId.of("America/Managua"));
+        venta.setFecha(hoy.atStartOfDay(ZoneId.of("America/Managua")).toInstant());
+        when(ventas.recientesParaResumen(eq(2L), isNull(), any(), any(), isNull(), any()))
+            .thenReturn(List.of(venta));
+
+        var resumen = service.resumenInicio(hoy, hoy, null);
+
+        assertEquals("Byron", resumen.recientes().getFirst().registradoPor());
+        assertNull(resumen.recientes().getFirst().cliente());
     }
 
     @Test
@@ -187,7 +259,7 @@ class VentaServiceTest {
         when(variantes.findAllById(any())).thenReturn(List.of(otra, variante));
         var request = new VentaRequest(5L, null, 1L, 3L, MetodoPago.TARJETA, new BigDecimal("1.0000"), null,
             List.of(new DetalleVentaRequest(9L, 1, null), new DetalleVentaRequest(4L, 1, null),
-                new DetalleVentaRequest(9L, 1, null)));
+                new DetalleVentaRequest(9L, 1, null)), null, "OP-123");
         assertEquals(3, service.crear(request).detalles().size());
         var orden = inOrder(stock);
         orden.verify(stock).retirar(4L, 2L, 1);
@@ -272,6 +344,17 @@ class VentaServiceTest {
     }
 
     @Test
+    void totalDistintoAlConfirmadoNoDescuentaStockNiRegistraElCobro() {
+        ventaValida();
+        var request = new VentaRequest(5L, null, 1L, 3L, MetodoPago.EFECTIVO, new BigDecimal("1.0000"),
+            new BigDecimal("250.00"), solicitud().detalles(), new BigDecimal("206.99"));
+
+        assertThrows(ConflictoException.class, () -> service.crear(request));
+        verifyNoInteractions(ventas, stock, numeracion);
+        verify(cajas, never()).registrarVenta(any(), any(), any());
+    }
+
+    @Test
     void pagoInsuficienteSeRechazaAntesDeTocarStockYCaja() {
         ventaValida();
         var request = new VentaRequest(5L, null, 1L, 3L, MetodoPago.EFECTIVO, new BigDecimal("1.0000"),
@@ -285,7 +368,7 @@ class VentaServiceTest {
     void rechazaDesbordamientoDeCantidadDeLaMismaVariante() {
         cabeceraValida();
         var request = new VentaRequest(5L, null, 1L, 3L, MetodoPago.TARJETA, new BigDecimal("1.0000"), null,
-            List.of(new DetalleVentaRequest(4L, Integer.MAX_VALUE, null), new DetalleVentaRequest(4L, 1, null)));
+            List.of(new DetalleVentaRequest(4L, Integer.MAX_VALUE, null), new DetalleVentaRequest(4L, 1, null)), null, "OP-124");
         assertThrows(ConflictoException.class, () -> service.crear(request));
         verifyNoInteractions(ventas, stock, numeracion, variantes);
     }
@@ -345,16 +428,23 @@ class VentaServiceTest {
     }
 
     @Test
-    void adminListaVentasDeTodosLosCajerosDeSuSucursal() {
+    void adminListaVentasDeSuSucursalConElUsernameDelAutorDeCadaVenta() {
         autenticar("ROLE_ADMIN");
+        usuario.setKeycloakId("keycloak-7");
+        Venta propia = ventaGuardada();
         Venta otra = ventaGuardada();
         Usuario cajero = new Usuario();
         cajero.setId(9L);
+        cajero.setKeycloakId("keycloak-9");
+        cajero.setUsername("cajero.ana");
         otra.setUsuario(cajero);
         var pageable = PageRequest.of(0, 20);
         when(ventas.buscar(2L, null, null, null, pageable))
-            .thenReturn(new PageImpl<>(List.of(otra), pageable, 1));
-        assertEquals(9L, service.listar(null, null, null, pageable).getContent().getFirst().usuarioId());
+            .thenReturn(new PageImpl<>(List.of(propia, otra), pageable, 2));
+        var resultados = service.listar(null, null, null, pageable).getContent();
+        assertEquals("admin", resultados.getFirst().registradoPor());
+        assertEquals(9L, resultados.getLast().usuarioId());
+        assertEquals("cajero.ana", resultados.getLast().registradoPor());
         verify(ventas).buscar(2L, null, null, null, pageable);
     }
 
@@ -420,4 +510,107 @@ class VentaServiceTest {
         assertThrows(AccessDeniedException.class, () -> service.obtenerPorId(10L));
         verifyNoInteractions(ventas, detalles);
     }
+
+    @Test
+    void pagoConTarjetaGuardaReferenciaSinEfectivoNiCambioYUsaAcumuladoTarjeta() {
+        ventaValida(); persistenciaValida();
+        var base = solicitud();
+        var request = new VentaRequest(base.sesionCajaId(), base.clienteId(), base.monedaId(), base.serieFacturaId(),
+            MetodoPago.TARJETA, base.tipoCambioAplicado(), null, base.detalles(), new BigDecimal("207.00"), "  OP-456  ");
+        var respuesta = service.crear(request);
+        assertEquals(MetodoPago.TARJETA, respuesta.metodoPago());
+        assertEquals("OP-456", respuesta.referenciaPago());
+        assertNull(respuesta.importeRecibido());
+        assertEquals(new BigDecimal("0.00"), respuesta.cambio());
+        assertEquals(new BigDecimal("207.00"), respuesta.total());
+        verify(cajas).registrarVenta(caja, new BigDecimal("207.00"), MetodoPago.TARJETA);
+        verify(cajas, never()).registrarVenta(any(), any(), eq(MetodoPago.EFECTIVO));
+    }
+
+    @Test
+    void referenciaDeTarjetaVaciaSeRechazaAntesDeTocarStockOReservarFactura() {
+        cabeceraValida();
+        var base = solicitud();
+        for (String referencia : new String[] { null, "", "  " }) {
+            var request = new VentaRequest(base.sesionCajaId(), null, base.monedaId(), base.serieFacturaId(),
+                MetodoPago.TARJETA, base.tipoCambioAplicado(), null, base.detalles(), null, referencia);
+            assertThrows(ConflictoException.class, () -> service.crear(request));
+        }
+        verifyNoInteractions(stock, numeracion, variantes);
+        verify(ventas, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void noAceptaVoucherDeTarjetaParaUnaVentaEnEfectivo() {
+        cabeceraValida();
+        var base = solicitud();
+        var request = new VentaRequest(base.sesionCajaId(), null, base.monedaId(), base.serieFacturaId(),
+            MetodoPago.EFECTIVO, base.tipoCambioAplicado(), base.importeRecibido(), base.detalles(), null, "OP-456");
+        assertThrows(ConflictoException.class, () -> service.crear(request));
+        verifyNoInteractions(stock, numeracion, variantes);
+    }
+
+    private VentaRequest solicitudUsd(String equivalente, String tasa) {
+        var base = solicitud();
+        return new VentaRequest(base.sesionCajaId(), base.clienteId(), base.monedaId(), base.serieFacturaId(),
+            base.metodoPago(), base.tipoCambioAplicado(), new BigDecimal(equivalente), base.detalles(), new BigDecimal("207.00"), null,
+            new com.boutique.backend.venta.dto.PagoDolaresRequest(new BigDecimal("10.00"), new BigDecimal(tasa)));
+    }
+
+    private Moneda dolar(String tasa) {
+        var dolar = new Moneda();
+        dolar.setCodigo("USD");
+        dolar.setTipoCambio(new BigDecimal(tasa));
+        when(monedas.findByCodigoParaVenta("USD")).thenReturn(Optional.of(dolar));
+        return dolar;
+    }
+
+    @Test
+    void cobraDolaresATasaConfiguradaConTotalYCambioNioYTasaHistorica() {
+        ventaValida(); persistenciaValida();
+        var dolar = dolar("37.0000");
+        var respuesta = service.crear(solicitudUsd("370.00", "37.0000"));
+        assertEquals(new BigDecimal("207.00"), respuesta.total());
+        assertEquals(new BigDecimal("163.00"), respuesta.cambio());
+        assertEquals("NIO", respuesta.codigoMoneda());
+        assertEquals(new BigDecimal("10.00"), respuesta.pagoDolares().importeRecibido());
+        dolar.setTipoCambio(new BigDecimal("38.0000"));
+        assertEquals(new BigDecimal("37.0000"), respuesta.pagoDolares().tipoCambio());
+        verify(cajas).validarCambioDolares(caja, new BigDecimal("163.00"), new BigDecimal("10.00"));
+        verify(cajas).registrarVenta(caja, new BigDecimal("207.00"), MetodoPago.EFECTIVO);
+    }
+
+    @Test
+    void redondeaConversionUsdACentavosConCuatroDecimalesDeTasa() {
+        ventaValida(); persistenciaValida(); dolar("36.6243");
+        var respuesta = service.crear(solicitudUsd("366.24", "36.6243"));
+        assertEquals(new BigDecimal("159.24"), respuesta.cambio());
+        assertEquals(new BigDecimal("366.24"), respuesta.importeRecibido());
+    }
+
+    @Test
+    void rechazaTasaCambiadaOEquivalenteManipuladoAntesDeStockOFactura() {
+        cabeceraValida(); dolar("37.0000");
+        assertThrows(ConflictoException.class, () -> service.crear(solicitudUsd("370.00", "36.6243")));
+        assertThrows(ConflictoException.class, () -> service.crear(solicitudUsd("380.00", "37.0000")));
+        verifyNoInteractions(stock, numeracion, variantes);
+        verify(ventas, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void rechazaDolarInactivoAntesDeAfectarLaVenta() {
+        cabeceraValida(); dolar("37.0000").setActivo(false);
+        assertThrows(ConflictoException.class, () -> service.crear(solicitudUsd("370.00", "37.0000")));
+        verifyNoInteractions(stock, numeracion, variantes);
+    }
+
+    @Test
+    void rechazaCambioSinCordobasAntesDeTocarStockFacturaOVenta() {
+        ventaValida(); dolar("37.0000");
+        doThrow(new ConflictoException("No hay suficientes córdobas")).when(cajas).validarCambioDolares(any(), any(), any());
+        assertThrows(ConflictoException.class, () -> service.crear(solicitudUsd("370.00", "37.0000")));
+        verifyNoInteractions(stock, numeracion);
+        verify(ventas, never()).saveAndFlush(any());
+    }
+
 }

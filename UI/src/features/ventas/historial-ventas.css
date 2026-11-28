@@ -1,0 +1,50 @@
+.historial-ventas-filtro {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--panel-text);
+  font-size: 13px;
+}
+
+.historial-venta-detalle.business-dialog { width: min(780px, calc(100vw - 24px)); }
+.historial-venta-anulacion.business-dialog { width: min(520px, calc(100vw - 24px)); }
+.historial-venta-detalle .business-dialog-heading {
+  align-items: center;
+  padding-block: 14px;
+  background: linear-gradient(125deg, #291d29, color-mix(in srgb, var(--primary) 40%, #291d29));
+  color: #fff;
+}
+.historial-venta-detalle .business-dialog-heading p { color: #f5e5ef; }
+.historial-venta-detalle .business-dialog-heading .business-symbol {
+  background: #ffffff29;
+  color: #fff;
+}
+
+.historial-venta-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 8px;
+}
+.historial-venta-datos > div {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.historial-venta-datos dt, .historial-ventas-tabla small { color: var(--panel-text-secondary); }
+.historial-venta-datos dd { font-weight: 600; overflow-wrap: anywhere; }
+.historial-venta-motivo { margin-block: 10px 0; overflow-wrap: anywhere; }
+.historial-venta-productos { margin-block: 14px 6px; font-size: 15px; font-weight: 650; }
+.historial-ventas-tabla small { display: block; font-weight: 400; }
+.historial-venta-detalle .business-table-scroll { border: 1px solid var(--border); border-radius: 8px; }
+.historial-venta-detalle .business-table td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.historial-venta-totales { width: min(100%, 290px); margin: 12px 0 0 auto; }
+.historial-venta-totales > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 8px;
+}
+.historial-venta-totales dd { font-weight: 650; font-variant-numeric: tabular-nums; }
+.historial-venta-total { border-radius: 7px; background: var(--accent); color: var(--accent-foreground); font-weight: 700; }

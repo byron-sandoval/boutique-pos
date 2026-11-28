@@ -8,6 +8,7 @@ export type NavItem = {
 
 const both: PanelRole[] = ['ADMIN', 'CAJERO']
 const admin: PanelRole[] = ['ADMIN']
+export const rutasInventario = { todas: '/inventario', alertas: '/inventario/alertas' }
 
 export const navigation: NavItem[] = [
   { label: 'Inicio', icon: 'inicio', links: [{ label: 'Inicio', path: '/inicio', roles: both }] },
@@ -26,10 +27,7 @@ export const navigation: NavItem[] = [
     { label: 'Registrar compra', path: '/compras/nueva', roles: admin },
     { label: 'Historial de compras', path: '/compras', roles: admin },
   ] },
-  { label: 'Inventario', icon: 'inventario', links: [
-    { label: 'Existencias', path: '/inventario', roles: both },
-    { label: 'Alertas de stock bajo', path: '/inventario/alertas', roles: both },
-  ] },
+  { label: 'Inventario', icon: 'inventario', links: [{ label: 'Inventario', path: rutasInventario.todas, roles: both }] },
   { label: 'Clientes', icon: 'clientes', links: [{ label: 'Clientes', path: '/clientes', roles: both }] },
   { label: 'Proveedores', icon: 'proveedores', links: [{ label: 'Proveedores', path: '/proveedores', roles: admin }] },
   { label: 'Usuarios', icon: 'usuarios', links: [{ label: 'Usuarios', path: '/usuarios', roles: admin }] },
@@ -48,5 +46,6 @@ export function visibleNavigation(roles: readonly string[]) {
 }
 
 export function findPanelPage(path: string, roles: readonly string[]) {
-  return visibleNavigation(roles).flatMap(item => item.links).find(link => link.path === path)
+  const pagina = path === rutasInventario.alertas ? rutasInventario.todas : path
+  return visibleNavigation(roles).flatMap(item => item.links).find(link => link.path === pagina)
 }

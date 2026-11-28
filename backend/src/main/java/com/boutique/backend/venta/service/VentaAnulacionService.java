@@ -75,6 +75,7 @@ public class VentaAnulacionService {
         // Se revierte exactamente el importe contabilizado al vender, usando el tipo de cambio histórico.
         BigDecimal importeBase = venta.getTotal().multiply(venta.getTipoCambioAplicado())
             .setScale(2, RoundingMode.HALF_UP);
+        cajaService.validarAnulacion(caja, venta, importeBase);
         cajaService.anularVenta(caja, importeBase, venta.getMetodoPago());
         cantidades.forEach((varianteId, cantidad) -> stockService.ingresar(varianteId, venta.getSucursal().getId(), cantidad));
         venta.setEstado(EstadoVenta.ANULADA);

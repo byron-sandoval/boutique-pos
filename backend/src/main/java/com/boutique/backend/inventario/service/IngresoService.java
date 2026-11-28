@@ -26,6 +26,7 @@ import com.boutique.backend.producto.entity.VarianteProducto;
 import com.boutique.backend.producto.repository.VarianteProductoRepository;
 import com.boutique.backend.proveedor.entity.Proveedor;
 import com.boutique.backend.proveedor.repository.ProveedorRepository;
+import com.boutique.backend.security.NombreUsuario;
 import com.boutique.backend.shared.exception.ConflictoException;
 import com.boutique.backend.shared.exception.RecursoNoEncontradoException;
 import com.boutique.backend.usuario.entity.Usuario;
@@ -42,7 +43,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 
 @Service
@@ -206,16 +206,6 @@ public class IngresoService {
 
     private IngresoResponse respuesta(Ingreso ingreso, List<DetalleIngreso> detalles) {
         return ingresoMapper.toResponse(ingreso, detalles.stream().map(detalleMapper::toResponse).toList(),
-            usernameDelAutor(ingreso.getUsuario()));
-    }
-
-    private String usernameDelAutor(Usuario autor) {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication instanceof JwtAuthenticationToken jwt && jwt.isAuthenticated()
-            && autor.getKeycloakId() != null && autor.getKeycloakId().equals(jwt.getToken().getSubject())
-            && jwt.getToken().getClaims().get("preferred_username") instanceof String username && StringUtils.hasText(username)) {
-            return username;
-        }
-        return autor.getUsername();
+            NombreUsuario.delAutor(ingreso.getUsuario()));
     }
 }
