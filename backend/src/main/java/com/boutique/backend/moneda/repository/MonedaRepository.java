@@ -29,6 +29,10 @@ public interface MonedaRepository extends JpaRepository<Moneda, Long> {
     @Query("select m from Moneda m where m.id = :id")
     Optional<Moneda> findByIdParaVenta(@Param("id") Long id);
 
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select m from Moneda m where upper(m.codigo) = upper(:codigo)")
+    Optional<Moneda> findByCodigoParaVenta(@Param("codigo") String codigo);
+
     @Query("select count(v) from Venta v where v.moneda.id = :monedaId")
     long contarVentas(@Param("monedaId") Long monedaId);
 }

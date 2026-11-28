@@ -1,6 +1,8 @@
 package com.boutique.backend.caja.mapper;
 
 import java.math.RoundingMode;
+import com.boutique.backend.caja.service.SaldosEfectivo;
+import com.boutique.backend.caja.service.SaldosCajaService;
 
 import com.boutique.backend.caja.dto.SesionCajaAperturaRequest;
 import com.boutique.backend.caja.dto.SesionCajaResponse;
@@ -22,10 +24,18 @@ public class SesionCajaMapper {
     }
 
     public SesionCajaResponse toResponse(SesionCaja caja) {
+        return toResponse(caja, SaldosEfectivo.CERO);
+    }
+
+    public SesionCajaResponse toResponse(SesionCaja caja, SaldosEfectivo saldos) {
         return new SesionCajaResponse(caja.getId(), caja.getSucursal().getId(), caja.getAbiertoPor().getId(),
             caja.getCerradoPor() == null ? null : caja.getCerradoPor().getId(), caja.getEstado(),
             caja.getAbiertoEn(), caja.getCerradoEn(), caja.getEfectivoInicial(), caja.getEfectivoCierre(),
-            caja.getEfectivoEsperado(), caja.getDiferencia(), caja.getTotalVentas(), caja.getTotalEfectivo(),
-            caja.getTotalTarjeta(), caja.getTotalTransferencia(), caja.getCantidadVentas(), caja.getNotas());
+            caja.getEfectivoEsperado() != null ? caja.getEfectivoEsperado()
+                : saldos.dolares().signum() > 0 ? SaldosCajaService.cordobas(caja, saldos) : null, caja.getDiferencia(), caja.getTotalVentas(), caja.getTotalEfectivo(),
+            caja.getTotalTarjeta(), caja.getTotalTransferencia(), caja.getCantidadVentas(), caja.getNotas(),
+            saldos.dolares().signum() == 0 && caja.getEfectivoCierreUsd() == null ? null : new SesionCajaResponse.Dolares(
+                saldos.dolares(), caja.getEfectivoCierreUsd(),
+                caja.getEfectivoCierreUsd() == null ? null : caja.getEfectivoCierreUsd().subtract(saldos.dolares())));
     }
 }

@@ -2,6 +2,7 @@ package com.boutique.backend.caja.controller;
 
 import java.net.URI;
 
+import com.boutique.backend.shared.exception.ConflictoException;
 import com.boutique.backend.caja.dto.SesionCajaAperturaRequest;
 import com.boutique.backend.caja.dto.SesionCajaCierreRequest;
 import com.boutique.backend.caja.dto.SesionCajaResponse;
@@ -14,6 +15,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -63,5 +67,10 @@ public class SesionCajaController {
     public SesionCajaResponse cerrar(@PathVariable @Positive Long id,
         @Valid @RequestBody SesionCajaCierreRequest request) {
         return cajaService.cerrar(id, request);
+    }
+
+    @ExceptionHandler(ConflictoException.class)
+    public ProblemDetail conflicto(ConflictoException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }
 }

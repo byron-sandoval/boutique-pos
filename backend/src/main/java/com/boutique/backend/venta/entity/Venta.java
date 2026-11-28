@@ -98,6 +98,12 @@ public class Venta {
     @Column(name = "importe_recibido", nullable = true, precision = 12, scale = 2)
     private BigDecimal importeRecibido;
 
+    @Column(name = "efectivo_usd_recibido", precision = 12, scale = 2)
+    private BigDecimal efectivoUsdRecibido;
+
+    @Column(name = "tipo_cambio_efectivo_usd", precision = 12, scale = 4)
+    private BigDecimal tipoCambioEfectivoUsd;
+
     @Column(name = "cambio", nullable = false, precision = 12, scale = 2)
     private BigDecimal cambio = new BigDecimal("0.00");
 

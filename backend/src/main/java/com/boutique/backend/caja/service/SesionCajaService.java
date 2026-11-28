@@ -35,7 +35,7 @@ import org.springframework.validation.annotation.Validated;
 @Service
 @Validated
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
+@Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
 public class SesionCajaService {
 
     private static final BigDecimal MONTO_MAXIMO = new BigDecimal("999999999999.99");
@@ -44,6 +44,11 @@ public class SesionCajaService {
     private final UsuarioRepository usuarioRepository;
     private final SucursalRepository sucursalRepository;
     private final SesionCajaMapper mapper;
+    private final SaldosCajaService saldosService;
+
+    private SesionCajaResponse respuesta(SesionCaja caja) {
+        return mapper.toResponse(caja, saldosService.obtener(caja.getId()));
+    }
 
     public Page<SesionCajaResponse> listar(@Positive Long sucursalId, @Positive Long usuarioId, EstadoCaja estado,
         @NotNull Pageable pageable) {
@@ -57,20 +62,22 @@ public class SesionCajaService {
             throw new AccessDeniedException("Solo puedes consultar tus propias cajas.");
         }
         Long usuarioPermitido = admin ? usuarioId : usuario.getId();
-        return cajaRepository.buscar(sucursalPermitida, usuarioPermitido, estado, pageable).map(mapper::toResponse);
+        var cajas = cajaRepository.buscar(sucursalPermitida, usuarioPermitido, estado, pageable);
+        var saldos = saldosService.obtener(cajas.getContent().stream().map(SesionCaja::getId).toList());
+        return cajas.map(caja -> mapper.toResponse(caja, saldos.getOrDefault(caja.getId(), SaldosEfectivo.CERO)));
     }
 
     public SesionCajaResponse obtenerPorId(@NotNull @Positive Long id) {
         Usuario usuario = usuarioActual();
         Long usuarioPermitido = administradorConsulta(usuario) ? null : usuario.getId();
-        return mapper.toResponse(cajaRepository.findVisibleById(id, usuario.getSucursal().getId(), usuarioPermitido)
+        return respuesta(cajaRepository.findVisibleById(id, usuario.getSucursal().getId(), usuarioPermitido)
             .orElseThrow(() -> new RecursoNoEncontradoException("No existe la sesión de caja con ID " + id + ".")));
     }
 
     public SesionCajaResponse obtenerActual() {
         Usuario usuario = usuarioActual();
         administradorConsulta(usuario);
-        return mapper.toResponse(cajaRepository.findByAbiertoPorIdAndSucursalIdAndEstado(
+        return respuesta(cajaRepository.findByAbiertoPorIdAndSucursalIdAndEstado(
             usuario.getId(), usuario.getSucursal().getId(), EstadoCaja.ABIERTA)
             .orElseThrow(() -> new RecursoNoEncontradoException("No tienes una caja abierta.")));
     }
@@ -108,7 +115,14 @@ public class SesionCajaService {
             throw new ConflictoException("La caja ya está cerrada y su arqueo no se puede modificar.");
         }
         // Ventas actualizará los acumulados bajo el mismo bloqueo de la sesión.
-        BigDecimal esperado = caja.getEfectivoInicial().add(caja.getTotalEfectivo());
+        var saldos = saldosService.obtener(caja.getId());
+        BigDecimal esperado = SaldosCajaService.cordobas(caja, saldos);
+        if (esperado.signum() < 0) throw new ConflictoException("El saldo de córdobas de la caja no es válido.");
+        if (saldos.dolares().signum() > 0 && request.efectivoCierreUsd() == null) {
+            throw new ConflictoException("Cuenta los dólares recibidos antes de cerrar la caja.");
+        }
+        caja.setEfectivoCierreUsd(request.efectivoCierreUsd() == null ? null
+            : request.efectivoCierreUsd().setScale(2, RoundingMode.UNNECESSARY));
         if (esperado.compareTo(MONTO_MAXIMO) > 0) {
             throw new ConflictoException("El efectivo esperado supera el importe permitido por la base de datos.");
         }
@@ -123,7 +137,7 @@ public class SesionCajaService {
             String notaCierre = "Cierre: " + request.notas().trim();
             caja.setNotas(caja.getNotas() == null ? notaCierre : caja.getNotas() + "\n" + notaCierre);
         }
-        return mapper.toResponse(cajaRepository.save(caja));
+        return respuesta(cajaRepository.save(caja));
     }
 
     private boolean administradorConsulta(Usuario usuario) {

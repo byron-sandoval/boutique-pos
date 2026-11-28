@@ -549,4 +549,68 @@ class VentaServiceTest {
         assertThrows(ConflictoException.class, () -> service.crear(request));
         verifyNoInteractions(stock, numeracion, variantes);
     }
+
+    private VentaRequest solicitudUsd(String equivalente, String tasa) {
+        var base = solicitud();
+        return new VentaRequest(base.sesionCajaId(), base.clienteId(), base.monedaId(), base.serieFacturaId(),
+            base.metodoPago(), base.tipoCambioAplicado(), new BigDecimal(equivalente), base.detalles(), new BigDecimal("207.00"), null,
+            new com.boutique.backend.venta.dto.PagoDolaresRequest(new BigDecimal("10.00"), new BigDecimal(tasa)));
+    }
+
+    private Moneda dolar(String tasa) {
+        var dolar = new Moneda();
+        dolar.setCodigo("USD");
+        dolar.setTipoCambio(new BigDecimal(tasa));
+        when(monedas.findByCodigoParaVenta("USD")).thenReturn(Optional.of(dolar));
+        return dolar;
+    }
+
+    @Test
+    void cobraDolaresATasaConfiguradaConTotalYCambioNioYTasaHistorica() {
+        ventaValida(); persistenciaValida();
+        var dolar = dolar("37.0000");
+        var respuesta = service.crear(solicitudUsd("370.00", "37.0000"));
+        assertEquals(new BigDecimal("207.00"), respuesta.total());
+        assertEquals(new BigDecimal("163.00"), respuesta.cambio());
+        assertEquals("NIO", respuesta.codigoMoneda());
+        assertEquals(new BigDecimal("10.00"), respuesta.pagoDolares().importeRecibido());
+        dolar.setTipoCambio(new BigDecimal("38.0000"));
+        assertEquals(new BigDecimal("37.0000"), respuesta.pagoDolares().tipoCambio());
+        verify(cajas).validarCambioDolares(caja, new BigDecimal("163.00"), new BigDecimal("10.00"));
+        verify(cajas).registrarVenta(caja, new BigDecimal("207.00"), MetodoPago.EFECTIVO);
+    }
+
+    @Test
+    void redondeaConversionUsdACentavosConCuatroDecimalesDeTasa() {
+        ventaValida(); persistenciaValida(); dolar("36.6243");
+        var respuesta = service.crear(solicitudUsd("366.24", "36.6243"));
+        assertEquals(new BigDecimal("159.24"), respuesta.cambio());
+        assertEquals(new BigDecimal("366.24"), respuesta.importeRecibido());
+    }
+
+    @Test
+    void rechazaTasaCambiadaOEquivalenteManipuladoAntesDeStockOFactura() {
+        cabeceraValida(); dolar("37.0000");
+        assertThrows(ConflictoException.class, () -> service.crear(solicitudUsd("370.00", "36.6243")));
+        assertThrows(ConflictoException.class, () -> service.crear(solicitudUsd("380.00", "37.0000")));
+        verifyNoInteractions(stock, numeracion, variantes);
+        verify(ventas, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void rechazaDolarInactivoAntesDeAfectarLaVenta() {
+        cabeceraValida(); dolar("37.0000").setActivo(false);
+        assertThrows(ConflictoException.class, () -> service.crear(solicitudUsd("370.00", "37.0000")));
+        verifyNoInteractions(stock, numeracion, variantes);
+    }
+
+    @Test
+    void rechazaCambioSinCordobasAntesDeTocarStockFacturaOVenta() {
+        ventaValida(); dolar("37.0000");
+        doThrow(new ConflictoException("No hay suficientes córdobas")).when(cajas).validarCambioDolares(any(), any(), any());
+        assertThrows(ConflictoException.class, () -> service.crear(solicitudUsd("370.00", "37.0000")));
+        verifyNoInteractions(stock, numeracion);
+        verify(ventas, never()).saveAndFlush(any());
+    }
+
 }

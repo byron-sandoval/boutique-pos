@@ -17,6 +17,21 @@ import org.springframework.data.repository.query.Param;
 
 public interface VentaRepository extends JpaRepository<Venta, Long> {
 
+    interface SaldoDolares {
+        Long getCajaId();
+        java.math.BigDecimal getDolares();
+        java.math.BigDecimal getEquivalenteCordobas();
+    }
+
+    @Query("""
+        select v.sesionCaja.id as cajaId, sum(v.efectivoUsdRecibido) as dolares,
+               sum(v.importeRecibido) as equivalenteCordobas
+        from Venta v where v.sesionCaja.id in :cajaIds and v.efectivoUsdRecibido is not null
+          and v.estado = com.boutique.backend.venta.entity.EstadoVenta.COMPLETADA
+        group by v.sesionCaja.id
+        """)
+    List<SaldoDolares> saldosDolares(@Param("cajaIds") java.util.Collection<Long> cajaIds);
+
     boolean existsBySucursalId(Long sucursalId);
 
     @Query("""

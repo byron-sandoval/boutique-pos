@@ -203,4 +203,21 @@ class VentaControllerTest {
             .content("{\"motivo\":\"Error\"}"))
             .andExpect(status().isNotFound());
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{}",
+        "{\"importeRecibido\":-1,\"tipoCambioEsperado\":37}",
+        "{\"importeRecibido\":1.001,\"tipoCambioEsperado\":37}",
+        "{\"importeRecibido\":10,\"tipoCambioEsperado\":0}",
+        "{\"importeRecibido\":10,\"tipoCambioEsperado\":36.62431}"
+    })
+    void validaMontoYTasaDelPagoUsdAntesDeLlamarAlServicio(String pago) throws Exception {
+        String base = VALIDA.strip();
+        String body = base.substring(0, base.length() - 1) + ",\"pagoDolares\":" + pago + "}";
+        mvc.perform(post("/api/ventas").contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
 }

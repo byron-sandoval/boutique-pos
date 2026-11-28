@@ -9,6 +9,7 @@ import com.boutique.backend.caja.repository.SesionCajaRepository;
 import com.boutique.backend.shared.exception.ConflictoException;
 import com.boutique.backend.shared.exception.RecursoNoEncontradoException;
 import com.boutique.backend.venta.entity.MetodoPago;
+import com.boutique.backend.venta.entity.Venta;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,33 @@ public class CajaVentasService {
 
     private static final BigDecimal MONTO_MAXIMO = new BigDecimal("999999999999.99");
     private final SesionCajaRepository cajaRepository;
+    private final SaldosCajaService saldosService;
+
+    public void validarCambioDolares(SesionCaja caja, BigDecimal cambio, BigDecimal recibidoUsd) {
+        validarAbierta(caja);
+        var saldos = saldosService.obtener(caja.getId());
+        if (cambio.compareTo(SaldosCajaService.cordobas(caja, saldos)) > 0) {
+            throw new ConflictoException("No hay suficientes córdobas en caja para entregar el cambio.");
+        }
+        validarRango(saldos.dolares().add(recibidoUsd));
+    }
+
+    public void validarAnulacion(SesionCaja caja, Venta venta, BigDecimal importeBase) {
+        if (venta.getMetodoPago() != MetodoPago.EFECTIVO) return;
+        var saldos = saldosService.obtener(caja.getId());
+        BigDecimal saldo = SaldosCajaService.cordobas(caja, saldos).subtract(importeBase);
+        if (venta.getEfectivoUsdRecibido() != null) {
+            // Al devolver los dólares originales también se recupera el cambio NIO entregado.
+            saldo = saldo.add(venta.getImporteRecibido());
+            if (saldos.dolares().compareTo(venta.getEfectivoUsdRecibido()) < 0) {
+                throw new ConflictoException("No hay suficientes dólares en caja para anular este pago.");
+            }
+        }
+        if (saldo.signum() < 0) {
+            throw new ConflictoException("No hay suficientes córdobas en caja para anular esta venta.");
+        }
+        validarRango(saldo);
+    }
 
     public SesionCaja obtenerParaVenta(Long id, Long usuarioId, Long sucursalId) {
         SesionCaja caja = cajaRepository.findByIdForUpdate(id)

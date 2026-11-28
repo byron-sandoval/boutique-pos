@@ -22,8 +22,15 @@ public record VentaRequest(
     @DecimalMin("0.00") @Digits(integer = 10, fraction = 2) BigDecimal importeRecibido,
     @NotEmpty @Size(max = 500) List<@NotNull @Valid DetalleVentaRequest> detalles,
     @DecimalMin("0.00") @Digits(integer = 10, fraction = 2) BigDecimal totalEsperado,
-    @Size(max = 80) String referenciaPago
+    @Size(max = 80) String referenciaPago,
+    @Valid PagoDolaresRequest pagoDolares
 ) {
+    public VentaRequest(Long sesionCajaId, Long clienteId, Long monedaId, Long serieFacturaId,
+        MetodoPago metodoPago, BigDecimal tipoCambioAplicado, BigDecimal importeRecibido,
+        List<DetalleVentaRequest> detalles, BigDecimal totalEsperado, String referenciaPago) {
+        this(sesionCajaId, clienteId, monedaId, serieFacturaId, metodoPago, tipoCambioAplicado, importeRecibido,
+            detalles, totalEsperado, referenciaPago, null);
+    }
     public VentaRequest(Long sesionCajaId, Long clienteId, Long monedaId, Long serieFacturaId,
         MetodoPago metodoPago, BigDecimal tipoCambioAplicado, BigDecimal importeRecibido,
         List<DetalleVentaRequest> detalles, BigDecimal totalEsperado) {
