@@ -1,9 +1,14 @@
 package com.boutique.backend.usuario.controller;
 
+import java.util.List;
+import java.util.Map;
+
 import com.boutique.backend.shared.exception.RecursoNoEncontradoException;
 import com.boutique.backend.shared.exception.ServicioExternoException;
+import com.boutique.backend.shared.exception.ConflictoException;
 import com.boutique.backend.usuario.dto.UsuarioCreateRequest;
 import com.boutique.backend.usuario.dto.UsuarioResponse;
+import com.boutique.backend.usuario.dto.RolUsuario;
 import com.boutique.backend.usuario.service.UsuarioService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -104,6 +109,17 @@ class UsuarioControllerTest {
     }
 
     @Test
+    void informaElMotivoCuandoSeIntentaDesactivarLaPropiaCuenta() throws Exception {
+        when(service.cambiarEstado(5L, false))
+            .thenThrow(new ConflictoException("No puedes desactivar tu propia cuenta desde esta operacion."));
+
+        mvc.perform(patch("/api/usuarios/5/estado").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"activo\":false}"))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.detail").value("No puedes desactivar tu propia cuenta desde esta operacion."));
+    }
+
+    @Test
     void usuarioInexistenteSeInformaComo404() throws Exception {
         when(service.obtenerPorId(99L)).thenThrow(new RecursoNoEncontradoException("No existe el usuario."));
 
@@ -132,6 +148,23 @@ class UsuarioControllerTest {
             {"sucursalId":1,"cedula":"CED-1","nombre":"Operador","username":"operador",
              "rol":"%s","activo":true,"password":"%s"}
             """.formatted(rol, password);
+    }
+
+    @Test
+    void devuelveRolesDeLosUsuariosSolicitados() throws Exception {
+        when(service.consultarRoles(List.of(5L, 8L))).thenReturn(Map.of(5L, List.of(RolUsuario.ADMIN), 8L, List.of(RolUsuario.CAJERO)));
+
+        mvc.perform(get("/api/usuarios/roles").param("ids", "5,8"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$['5'][0]").value("ADMIN"))
+            .andExpect(jsonPath("$['8'][0]").value("CAJERO"));
+    }
+
+    @Test
+    void limitaLaConsultaDeRolesAlTamanoDeUnaPagina() throws Exception {
+        mvc.perform(get("/api/usuarios/roles").param("ids", "1,2,3,4,5,6,7,8,9,10,11,12,13"))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
     }
 
     private UsuarioResponse response(boolean activo) {

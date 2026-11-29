@@ -1,14 +1,19 @@
 package com.boutique.backend.usuario.controller;
 
 import java.net.URI;
+import java.util.List;
+import java.util.Map;
 
 import com.boutique.backend.usuario.dto.UsuarioCreateRequest;
 import com.boutique.backend.usuario.dto.UsuarioEstadoRequest;
 import com.boutique.backend.usuario.dto.UsuarioResponse;
 import com.boutique.backend.usuario.dto.UsuarioUpdateRequest;
+import com.boutique.backend.usuario.dto.RolUsuario;
 import com.boutique.backend.usuario.service.UsuarioService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -23,6 +28,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -37,6 +43,12 @@ public class UsuarioController {
     @GetMapping
     public PagedModel<UsuarioResponse> listar(@PageableDefault(size = 20, sort = "id") Pageable pageable) {
         return new PagedModel<>(usuarioService.listar(pageable));
+    }
+
+    @GetMapping("/roles")
+    public Map<Long, List<RolUsuario>> consultarRoles(
+        @RequestParam @Size(min = 1, max = 12) List<@NotNull @Positive Long> ids) {
+        return usuarioService.consultarRoles(ids);
     }
 
     @GetMapping("/{id}")

@@ -3,12 +3,16 @@ package com.boutique.backend.usuario.keycloak;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.EnumSet;
 import java.util.function.Supplier;
 
 import com.boutique.backend.shared.exception.ConflictoException;
 import com.boutique.backend.shared.exception.ServicioExternoException;
 import com.boutique.backend.usuario.dto.UsuarioCreateRequest;
 import com.boutique.backend.usuario.dto.UsuarioResponse;
+import com.boutique.backend.usuario.dto.RolUsuario;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
@@ -82,6 +86,29 @@ public class KeycloakAdminClient {
                     "email", valor(usuario.email()), "emailVerified", false))
                 .retrieve().toBodilessEntity();
             return null;
+        });
+    }
+
+    public Map<String, List<RolUsuario>> consultarRolesPos(List<String> ids) {
+        if (ids.isEmpty()) return Map.of();
+        return ejecutar(() -> {
+            String token = token();
+            Map<String, List<RolUsuario>> resultado = new LinkedHashMap<>();
+            for (String id : new LinkedHashSet<>(ids)) {
+                List<Map<String, Object>> roles = client.get()
+                    .uri("/admin/realms/{realm}/users/{id}/role-mappings/realm/composite", properties.realm(), id)
+                    .headers(headers -> headers.setBearerAuth(token)).retrieve()
+                    .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {});
+                if (roles == null) throw new ServicioExternoException("Keycloak no confirmo los roles del usuario.");
+                EnumSet<RolUsuario> asignados = EnumSet.noneOf(RolUsuario.class);
+                for (Map<String, Object> rol : roles) {
+                    for (RolUsuario permitido : RolUsuario.values()) {
+                        if (permitido.name().equals(rol.get("name"))) asignados.add(permitido);
+                    }
+                }
+                resultado.put(id, List.copyOf(asignados));
+            }
+            return resultado;
         });
     }
 

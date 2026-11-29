@@ -1,6 +1,8 @@
 package com.boutique.backend.usuario.keycloak;
 
 import java.net.URI;
+import java.util.List;
+import java.util.Map;
 
 import com.boutique.backend.shared.exception.ConflictoException;
 import com.boutique.backend.shared.exception.ServicioExternoException;
@@ -173,6 +175,39 @@ class KeycloakAdminClientTest {
         server.expect(requestTo("http://keycloak.test/realms/boutique/protocol/openid-connect/token"))
             .andExpect(method(HttpMethod.POST))
             .andRespond(withSuccess("{\"access_token\":\"token-falso\"}", MediaType.APPLICATION_JSON));
+    }
+
+    @Test
+    void consultaRolesEfectivosConUnTokenYDevuelveSoloRolesDelPos() {
+        token();
+        server.expect(requestTo("http://keycloak.test/admin/realms/boutique/users/kc-1/role-mappings/realm/composite"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withSuccess("[{\"name\":\"offline_access\"},{\"name\":\"ADMIN\"},{\"name\":\"CAJERO\"}]", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("http://keycloak.test/admin/realms/boutique/users/kc-2/role-mappings/realm/composite"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withSuccess("[{\"name\":\"default-roles-boutique\"}]", MediaType.APPLICATION_JSON));
+
+        var resultado = client.consultarRolesPos(List.of("kc-1", "kc-2", "kc-1"));
+
+        assertEquals(List.of(RolUsuario.ADMIN, RolUsuario.CAJERO), resultado.get("kc-1"));
+        assertEquals(List.of(), resultado.get("kc-2"));
+        server.verify();
+    }
+
+    @Test
+    void noContactaKeycloakSiNoHayUsuariosParaConsultar() {
+        assertEquals(Map.of(), client.consultarRolesPos(List.of()));
+        server.verify();
+    }
+
+    @Test
+    void noInventaUnRolCuandoKeycloakRechazaLaConsulta() {
+        token();
+        server.expect(requestTo("http://keycloak.test/admin/realms/boutique/users/kc-1/role-mappings/realm/composite"))
+            .andRespond(withStatus(HttpStatus.FORBIDDEN));
+
+        assertThrows(ServicioExternoException.class, () -> client.consultarRolesPos(List.of("kc-1")));
+        server.verify();
     }
 
     private KeycloakAdminProperties properties(String secret) {

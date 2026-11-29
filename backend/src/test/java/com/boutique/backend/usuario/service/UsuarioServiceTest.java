@@ -1,6 +1,8 @@
 package com.boutique.backend.usuario.service;
 
 import java.util.Optional;
+import java.util.List;
+import java.util.Map;
 
 import com.boutique.backend.empresa.entity.Sucursal;
 import com.boutique.backend.empresa.repository.SucursalRepository;
@@ -51,6 +53,17 @@ class UsuarioServiceTest {
     void setUp() {
         service = new UsuarioService(usuarios, sucursales, new UsuarioMapper(), keycloak);
         TransactionSynchronizationManager.initSynchronization();
+    }
+
+    @Test
+    void consultaRolesSoloDeUsuariosLocalesSinCambiarSusDatos() {
+        var usuario = usuario();
+        when(usuarios.findAllById(List.of(5L, 99L))).thenReturn(List.of(usuario));
+        when(keycloak.consultarRolesPos(List.of("kc-1"))).thenReturn(Map.of("kc-1", List.of(RolUsuario.CAJERO)));
+
+        assertEquals(Map.of(5L, List.of(RolUsuario.CAJERO)), service.consultarRoles(List.of(5L, 99L)));
+        verify(usuarios, never()).saveAndFlush(any(Usuario.class));
+        verify(keycloak, never()).asignarRolInicial(anyString(), anyString());
     }
 
     @AfterEach
