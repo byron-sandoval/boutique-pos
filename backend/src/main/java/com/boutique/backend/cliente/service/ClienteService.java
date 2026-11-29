@@ -10,6 +10,7 @@ import com.boutique.backend.shared.exception.RecursoNoEncontradoException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -30,6 +31,15 @@ public class ClienteService {
 
     public Page<ClienteResponse> listar(@NotNull Pageable pageable) {
         return clienteRepository.findAll(pageable).map(clienteMapper::toResponse);
+    }
+
+    public Page<ClienteResponse> listar(@Size(max = 100) String busqueda, @NotNull Pageable pageable) {
+        String texto = textoOpcional(busqueda);
+        if (texto == null) return listar(pageable);
+        return clienteRepository
+            .findByNombreContainingIgnoreCaseOrCedulaContainingIgnoreCaseOrTelefonoContainingIgnoreCase(
+                texto, texto, texto, pageable)
+            .map(clienteMapper::toResponse);
     }
 
     public ClienteResponse obtenerPorId(@NotNull @Positive Long id) {

@@ -125,6 +125,24 @@ class ClienteControllerTest {
     }
 
     @Test
+    void aplicaBusquedaSinPerderLaPaginacion() throws Exception {
+        when(service.listar(org.mockito.ArgumentMatchers.eq("281"), any(Pageable.class)))
+            .thenAnswer(invocation -> new PageImpl<>(List.of(response(true)), invocation.getArgument(1), 1));
+
+        mvc.perform(get("/api/clientes").param("busqueda", "281").param("size", "12"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].id").value(1))
+            .andExpect(jsonPath("$.page.totalElements").value(1));
+    }
+
+    @Test
+    void rechazaBusquedasDemasiadoLargas() throws Exception {
+        mvc.perform(get("/api/clientes").param("busqueda", "x".repeat(101)))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
+    @Test
     void permiteReactivarConPatch() throws Exception {
         when(service.cambiarEstado(1L, true)).thenReturn(response(true));
 
