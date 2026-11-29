@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { usuarioAlta, usuarioPerfil } from '../src/features/usuarios/model.ts'
 import { createUsuariosService } from '../src/features/usuarios/service.ts'
 
-const datos = { sucursalId: '7', cedula: ' CED-7 ', nombre: ' Operador ', username: ' operador ', rol: 'CAJERO', password: 'Temporal-123' }
+const datos = { sucursalId: '7', cedula: ' CED-7 ', nombre: ' Operador ', username: ' operador ', email: ' operador@example.com ', rol: 'CAJERO', password: 'Temporal-123' }
 const formulario = (valores: Record<string, string>) => {
   const form = new FormData()
   Object.entries(valores).forEach(([key, value]) => form.set(key, value))
@@ -19,7 +19,7 @@ test('el alta normaliza datos, limita los roles y conserva la contraseña sin re
   assert.equal(alta.rol, 'CAJERO')
   assert.equal(alta.activo, true)
   assert.equal(alta.password, ' Temporal-123 ')
-  assert.equal(alta.email, null)
+  assert.equal(alta.email, 'operador@example.com')
   assert.throws(() => usuarioAlta(formulario({ ...datos, rol: 'SUPERADMIN' })), /rol/)
   assert.throws(() => usuarioAlta(formulario({ ...datos, password: 'corta' })), /contraseña/)
   assert.throws(() => usuarioAlta(formulario({ ...datos, password: ' '.repeat(8) })), /contraseña/)
@@ -32,6 +32,17 @@ test('editar el perfil no envía cambios de contraseña, rol, username o estado'
   assert.throws(() => usuarioPerfil(formulario({ ...datos, nombre: '  ' })), /obligatorios/)
   assert.throws(() => usuarioPerfil(formulario({ ...datos, sucursalId: '0' })), /sucursal/)
   assert.throws(() => usuarioPerfil(formulario({ ...datos, email: 'invalido' })), /correo/)
+})
+
+test('el correo es obligatorio tanto en el alta como en la edición', () => {
+  for (const email of ['', '   ', 'correo-invalido']) {
+    assert.throws(() => usuarioAlta(formulario({ ...datos, email })), /correo/)
+    assert.throws(() => usuarioPerfil(formulario({ ...datos, email })), /correo/)
+  }
+  const sinCorreo = formulario(datos)
+  sinCorreo.delete('email')
+  assert.throws(() => usuarioAlta(sinCorreo), /correo/)
+  assert.throws(() => usuarioPerfil(sinCorreo), /correo/)
 })
 
 test('usuarios usa sus endpoints y conserva la paginación y el estado explícito', async () => {

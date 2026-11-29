@@ -11,7 +11,7 @@ export type Usuario = {
   activo: boolean
 }
 
-export type UsuarioPerfil = Pick<Usuario, 'sucursalId' | 'cedula' | 'nombre' | 'apellido' | 'telefono' | 'email'>
+export type UsuarioPerfil = Pick<Usuario, 'sucursalId' | 'cedula' | 'nombre' | 'apellido' | 'telefono'> & { email: string }
 export type UsuarioAlta = UsuarioPerfil & { username: string; rol: 'ADMIN' | 'CAJERO'; activo: true; password: string }
 export type RolesUsuarios = Record<string, ('ADMIN' | 'CAJERO')[]>
 
@@ -26,11 +26,12 @@ export function usuarioPerfil(form: FormData): UsuarioPerfil {
   const sucursalId = Number(form.get('sucursalId'))
   if (!Number.isSafeInteger(sucursalId) || sucursalId <= 0) throw new Error('Selecciona una sucursal activa.')
   const email = texto(form, 'email', 254)
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Escribe un correo válido.')
+  if (!email) throw new Error('Escribe el correo electrónico del usuario.')
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Escribe un correo válido.')
   return {
     sucursalId, cedula: texto(form, 'cedula', 20, true), nombre: texto(form, 'nombre', 50, true),
     apellido: texto(form, 'apellido', 50) || null, telefono: texto(form, 'telefono', 20) || null,
-    email: email || null,
+    email,
   }
 }
 

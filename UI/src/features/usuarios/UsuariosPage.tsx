@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Pencil, Plus, Power, RefreshCw, Save, UsersRound } from 'lucide-react'
+import { Pencil, Plus, Power, Save, UsersRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { RecordDialog } from '@/features/empresa/RecordDialog'
@@ -22,12 +22,12 @@ export function UsuariosPage({ usuarioActualKeycloakId }: { usuarioActualKeycloa
   const [success, setSuccess] = useFlashMessage()
   const cargar = useCallback((signal: AbortSignal) => usuariosService.listar(pagina, signal), [pagina])
   const { result, reload } = useRemote(cargar)
-  const { result: referencias, reload: recargarSucursales } = useRemote(cargarSucursalesUsuarios)
+  const { result: referencias } = useRemote(cargarSucursalesUsuarios)
   const sucursales = referencias.status === 'ready' ? referencias.data : null
   const ids = result.status === 'ready' ? result.data.content.map(usuario => usuario.id).join(',') : ''
   const cargarRoles = useCallback((signal: AbortSignal) => ids
     ? usuariosService.roles(ids.split(',').map(Number), signal) : Promise.resolve<RolesUsuarios>({}), [ids])
-  const { result: roles, reload: recargarRoles } = useRemote(cargarRoles)
+  const { result: roles } = useRemote(cargarRoles)
 
   function abrir(dialogo: Dialogo) {
     setSuccess('')
@@ -53,7 +53,6 @@ export function UsuariosPage({ usuarioActualKeycloakId }: { usuarioActualKeycloa
           <div><h2>Listado de usuarios</h2><p>Datos de acceso, contacto y estado de las cuentas.</p></div>
         </div>
         <div className="business-toolbar">
-          <Button variant="outline" onClick={() => { reload(); recargarSucursales(); recargarRoles() }}><RefreshCw size={15} aria-hidden="true" />Actualizar</Button>
           <Button disabled={!sucursales?.some(sucursal => sucursal.activa)} onClick={() => abrir({ tipo: 'editor', usuario: null })}>
             <Plus size={16} aria-hidden="true" />Nuevo usuario
           </Button>
@@ -64,7 +63,7 @@ export function UsuariosPage({ usuarioActualKeycloakId }: { usuarioActualKeycloa
       {sucursales && !sucursales.some(sucursal => sucursal.activa) && <p className="notice">Necesitas una sucursal activa para registrar usuarios.</p>}
       {result.status === 'loading' && <p role="status">Cargando usuarios…</p>}
       {result.status === 'error' && <div><p className="notice error" role="alert">{result.message}</p><Button variant="outline" onClick={reload}>Reintentar</Button></div>}
-      {ids && roles.status === 'error' && <p className="notice error" role="alert">No se pudieron consultar los roles. Pulsa Actualizar para reintentar.</p>}
+      {ids && roles.status === 'error' && <p className="notice error" role="alert">No se pudieron consultar los roles. Recarga la página para reintentar.</p>}
       {result.status === 'ready' && <>
         {result.data.content.length === 0 ? <p>No hay usuarios en esta página.</p>
           : <div className="business-table-scroll" role="region" aria-label="Listado de usuarios" tabIndex={0}>
@@ -118,7 +117,7 @@ function UsuarioForm({ usuario, sucursales, onClose, onSaved }: DialogProps & { 
           <label>Apellido<input name="apellido" defaultValue={usuario?.apellido ?? ''} maxLength={50} /></label>
           <label>Cédula *<input name="cedula" defaultValue={usuario?.cedula ?? ''} maxLength={20} required /></label>
           <label>Teléfono<input name="telefono" type="tel" defaultValue={usuario?.telefono ?? ''} maxLength={20} /></label>
-          <label className="business-field-wide">Correo electrónico<input name="email" type="email" defaultValue={usuario?.email ?? ''} maxLength={254} /></label>
+          <label className="business-field-wide">Correo electrónico *<input name="email" type="email" defaultValue={usuario?.email ?? ''} maxLength={254} required /></label>
           <label className="business-field-wide">Sucursal *<select name="sucursalId" defaultValue={sucursalInicial} required>
             <option value="" disabled>Selecciona una sucursal</option>
             {sucursales.filter(sucursal => sucursal.activa || sucursal.id === usuario?.sucursalId).map(sucursal => <option key={sucursal.id} value={sucursal.id} disabled={!sucursal.activa}>{sucursal.nombre}{sucursal.activa ? '' : ' (inactiva)'}</option>)}
