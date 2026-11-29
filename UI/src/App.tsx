@@ -5,6 +5,7 @@ import type { Session } from './auth/session'
 import { useSession } from './auth/use-session'
 import { Categorias } from './features/categorias/Categorias'
 import { CajaPage } from './features/caja/CajaPage'
+import { ClientesPage } from './features/clientes/ClientesPage'
 import { HistorialComprasPage } from './features/compras/HistorialComprasPage'
 import { RegistrarCompraPage } from './features/compras/RegistrarCompraPage'
 import { ExistenciasPage } from './features/inventario/ExistenciasPage'
@@ -77,6 +78,7 @@ function PanelAutenticado({ session }: { session: Session }) {
       : path === '/compras/nueva' ? <RegistrarCompraPage />
       : path === '/compras' ? <HistorialComprasPage />
       : path === '/proveedores' ? <ProveedoresPage />
+      : path === '/clientes' ? <ClientesPage puedeCambiarEstado={session.roles.includes('ADMIN')} />
       : page.path === rutasInventario.todas ? <ExistenciasPage key={path}
         soloAlertas={path === rutasInventario.alertas} puedeEditar={session.roles.includes('ADMIN')} />
       : <ModulePlaceholder title={page.label} />}
