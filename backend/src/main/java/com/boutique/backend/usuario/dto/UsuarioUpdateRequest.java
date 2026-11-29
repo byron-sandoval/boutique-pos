@@ -12,6 +12,6 @@ public record UsuarioUpdateRequest(
     @NotBlank @Size(max = 50) String nombre,
     @Size(max = 50) String apellido,
     @Size(max = 20) String telefono,
-    @Email @Size(max = 254) String email
+    @NotBlank @Email @Size(max = 254) String email
 ) {
 }

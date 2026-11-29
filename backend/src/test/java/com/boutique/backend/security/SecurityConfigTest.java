@@ -356,10 +356,10 @@ class SecurityConfigTest {
         return switch (metodo) {
             case "POST" -> post("/api/usuarios").contentType(MediaType.APPLICATION_JSON).content("""
                 {"sucursalId":1,"cedula":"CED-1","nombre":"Operador","username":"operador",
-                 "rol":"CAJERO","activo":true,"password":"Temporal-prueba-123"}
+                 "email":"operador@example.com","rol":"CAJERO","activo":true,"password":"Temporal-prueba-123"}
                 """);
             case "PUT" -> put("/api/usuarios/5").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"sucursalId\":1,\"cedula\":\"CED-1\",\"nombre\":\"Operador\"}");
+                .content("{\"sucursalId\":1,\"cedula\":\"CED-1\",\"nombre\":\"Operador\",\"email\":\"operador@example.com\"}");
             case "PATCH" -> patch("/api/usuarios/5/estado").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"activo\":false}");
             case "DELETE" -> delete("/api/usuarios/5");

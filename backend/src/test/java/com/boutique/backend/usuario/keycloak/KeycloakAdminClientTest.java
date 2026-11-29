@@ -215,7 +215,7 @@ class KeycloakAdminClientTest {
     }
 
     private UsuarioCreateRequest request() {
-        return new UsuarioCreateRequest(1L, "CED-1", "Operador", null, null, null,
+        return new UsuarioCreateRequest(1L, "CED-1", "Operador", null, null, "operador@example.com",
             "operador", RolUsuario.CAJERO, true, "Temporal-prueba-123");
     }
 }

@@ -165,7 +165,7 @@ class UsuarioServiceTest {
         when(usuarios.saveAndFlush(usuario)).thenReturn(usuario);
 
         var response = service.actualizar(5L,
-            new UsuarioUpdateRequest(1L, "CED-1", "Nuevo nombre", null, null, null));
+            new UsuarioUpdateRequest(1L, "CED-1", "Nuevo nombre", null, null, "operador@example.com"));
 
         assertEquals("operador", response.username());
         assertEquals("kc-1", response.keycloakId());
@@ -246,7 +246,7 @@ class UsuarioServiceTest {
     }
 
     private UsuarioCreateRequest request() {
-        return new UsuarioCreateRequest(1L, "CED-1", "Operador", null, null, null,
+        return new UsuarioCreateRequest(1L, "CED-1", "Operador", null, null, "operador@example.com",
             "operador", RolUsuario.CAJERO, true, "Temporal-prueba-123");
     }
 }

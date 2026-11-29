@@ -14,6 +14,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
@@ -32,6 +35,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -146,8 +150,24 @@ class UsuarioControllerTest {
     private String body(String rol, String password) {
         return """
             {"sucursalId":1,"cedula":"CED-1","nombre":"Operador","username":"operador",
-             "rol":"%s","activo":true,"password":"%s"}
+             "email":"operador@example.com","rol":"%s","activo":true,"password":"%s"}
             """.formatted(rol, password);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   ", "correo-invalido"})
+    void exigeCorreoValidoAlCrearYEditar(String email) throws Exception {
+        String campo = email == null ? "" : "\"email\":\"" + email + "\",";
+        String alta = body("CAJERO", "Temporal-prueba-123")
+            .replace("\"email\":\"operador@example.com\",", campo);
+        String perfil = "{" + campo + "\"sucursalId\":1,\"cedula\":\"CED-1\",\"nombre\":\"Operador\"}";
+
+        mvc.perform(post("/api/usuarios").contentType(MediaType.APPLICATION_JSON).content(alta))
+            .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/usuarios/5").contentType(MediaType.APPLICATION_JSON).content(perfil))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
     }
 
     @Test
