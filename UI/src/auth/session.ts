@@ -7,6 +7,7 @@ export type Session = {
   status: 'loading' | 'anonymous' | 'authenticated' | 'expired' | 'error'
   name: string
   username: string
+  keycloakId: string | null
   roles: Role[]
 }
 
@@ -15,7 +16,7 @@ const keycloak = new Keycloak({
   realm: config.keycloakRealm,
   clientId: config.keycloakClientId,
 })
-let session: Session = { status: 'loading', name: '', username: '', roles: [] }
+let session: Session = { status: 'loading', name: '', username: '', keycloakId: null, roles: [] }
 const listeners = new Set<() => void>()
 let initialization: Promise<void> | undefined
 
@@ -25,6 +26,7 @@ function publish(status: Session['status']) {
     status,
     name: status === 'authenticated' ? claims?.name || claims?.preferred_username || 'Usuario' : '',
     username: status === 'authenticated' ? claims?.preferred_username || 'Usuario' : '',
+    keycloakId: status === 'authenticated' ? claims?.sub ?? null : null,
     roles: status === 'authenticated'
       ? (['ADMIN', 'CAJERO'] as const).filter(role => keycloak.hasRealmRole(role))
       : [],
