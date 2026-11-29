@@ -235,18 +235,12 @@
 .business-state-body > p { margin-bottom: 22px; }
 .dark .business-success { background: #20392c; color: #b0dec2; border-color: #355742; }
 .dark .business-dialog { color-scheme: dark; }
-.dark :is(.business-page, .business-dialog) {
-  --primary: #e0a6cf;
-  --primary-foreground: #271924;
-  --ring: #e0a6cf;
-  --input: #795c73;
-}
 .dark .business-fiscal-card { --business-tone: #a6dec2; }
 .dark :is(.business-detail-card, .business-table-card) :is(.business-symbol, .business-details dt > span) {
   background: color-mix(in srgb, var(--business-tone) 22%, var(--card));
 }
 .dark .business-detail-card:first-child:not(.business-fiscal-card) .business-symbol { background: var(--primary); }
-.dark .business-page-heading [data-slot="button"] > svg { color: var(--primary); }
+.dark .business-page-heading [data-slot="button"] > svg { color: inherit; }
 .dark .business-table-actions {
   --table-action-view: #60a5fa;
   --table-action-edit: #bc79ff;

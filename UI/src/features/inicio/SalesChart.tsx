@@ -16,6 +16,7 @@ export function SalesChart({ series, hoy }: { series?: SerieInicio; hoy: string 
   const values = series?.[period] ?? labels.map(() => 0)
   const [hovered, setHovered] = useState<number | null>(null)
   const titleId = useId()
+  const lineFillId = useId()
   const highestSale = Math.max(0, ...values)
   const max = Math.max(1000, Math.ceil(highestSale / 1000) * 1000)
   const plotLeft = 58
@@ -25,6 +26,11 @@ export function SalesChart({ series, hoy }: { series?: SerieInicio; hoy: string 
   const barWidth = Math.min(56, columnWidth * 0.58)
   const x = (index: number) => plotLeft + (index + 0.5) * columnWidth
   const y = (value: number) => baseline - value / max * 155
+  const linePath = values.map((value, index) => {
+    if (index === 0) return `M ${x(index)} ${y(value)}`
+    const middle = (x(index - 1) + x(index)) / 2
+    return `C ${middle} ${y(values[index - 1])}, ${middle} ${y(value)}, ${x(index)} ${y(value)}`
+  }).join(' ')
   const selected = hovered === null ? null : {
     x: x(hovered),
     y: y(values[hovered]),
@@ -41,6 +47,12 @@ export function SalesChart({ series, hoy }: { series?: SerieInicio; hoy: string 
       <div className="sales-chart-plot">
         <svg viewBox="0 0 620 230" role="group" aria-labelledby={titleId}>
           <title id={titleId}>Ventas por {period}</title>
+          <defs>
+            <linearGradient id={lineFillId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--sales-line)" stopOpacity="0.30" />
+              <stop offset="100%" stopColor="var(--sales-line)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
           <g aria-hidden="true">
             {[0, 1, 2, 3].map(step => {
               const value = max * step / 3
@@ -51,6 +63,9 @@ export function SalesChart({ series, hoy }: { series?: SerieInicio; hoy: string 
               </g>
             })}
           </g>
+          {highestSale > 0 && <path aria-hidden="true" pointerEvents="none"
+            d={`${linePath} L ${x(values.length - 1)} ${baseline} L ${x(0)} ${baseline} Z`}
+            fill={`url(#${lineFillId})`} />}
           {values.map((value, i) => {
             const isPeak = value > 0 && value === highestSale
             const center = x(i)
@@ -75,6 +90,11 @@ export function SalesChart({ series, hoy }: { series?: SerieInicio; hoy: string 
               <text x={center} y="219" textAnchor="middle" className="chart-axis" aria-hidden="true">{labels[i]}</text>
             </g>
           })}
+          {highestSale > 0 && <g className="chart-sales-line" aria-hidden="true">
+            <path d={linePath} />
+            {values.map((value, index) => value > 0 &&
+              <circle key={index} cx={x(index)} cy={y(value)} r="3.5" />)}
+          </g>}
         </svg>
         {selected && <span className="chart-amount" aria-hidden="true" style={{
           left: `clamp(3.5rem, ${selected.x / 620 * 100}%, calc(100% - 3.5rem))`,

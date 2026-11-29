@@ -129,12 +129,15 @@ svg { flex-shrink: 0; }
 .revenue-summary { display: flex; align-items: center; gap: 10px; margin: 12px 18px 0; }
 .revenue-summary > strong { font-size: 22px; letter-spacing: -.6px; font-weight: 580; font-variant-numeric: tabular-nums; }
 .trend-pill { background: #edf5f1; color: #477d66; font-size: 11px; display: inline-flex; align-items: center; gap: 2px; border-radius: 4px; padding: 3px 5px; }
-.sales-chart { --sales-peak: #1f9a77; width: 100%; max-width: 700px; margin-inline: auto; padding: 10px 12px 6px; }
+.sales-chart { --sales-peak: #1f9a77; --sales-line: #b56af4; width: 100%; max-width: 700px; margin-inline: auto; padding: 10px 12px 6px; }
 .sales-chart-plot { position: relative; }
 .sales-chart-plot > svg { width: 100%; height: auto; display: block; }
 .chart-column { --sales-bar: var(--primary); cursor: pointer; }
 .chart-column[data-peak="true"] { --sales-bar: var(--sales-peak); }
 .chart-bar { fill: var(--sales-bar); }
+.chart-sales-line { pointer-events: none; }
+.chart-sales-line path { fill: none; stroke: var(--sales-line); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chart-sales-line circle { fill: var(--card); stroke: var(--sales-line); stroke-width: 2; }
 .chart-column[data-active="true"] .chart-bar { fill: color-mix(in srgb, var(--sales-bar) 85%, var(--foreground)); }
 .chart-amount {
   position: absolute;

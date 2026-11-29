@@ -6,6 +6,10 @@
 .recent-sales-card .sales-tabs { padding-top: 8px; }
 .recent-sales-card .sales-tabs button { height: 30px; }
 .recent-sales-card .sales-table :is(th, td) { padding: 8px 14px; }
+.recent-sales-card .sales-table thead th { padding-block: 9px; font-size: 12px; }
+.recent-sales-card .sales-table { border-collapse: separate; border-spacing: 0; }
+.recent-sales-card .sales-table thead th:first-child { border-radius: 7px 0 0 7px; }
+.recent-sales-card .sales-table thead th:last-child { border-radius: 0 7px 7px 0; }
 .recent-sales-card .sales-table .recent-sale-invoice { color: var(--panel-text); font-weight: 550; white-space: nowrap; }
 .recent-sales-card .table-footnote { padding-block: 9px; }
 

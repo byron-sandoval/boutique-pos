@@ -95,7 +95,7 @@ export function ClientesPage({ puedeCambiarEstado }: { puedeCambiarEstado: boole
                 const accion = cliente.activo ? 'Desactivar' : 'Activar'
                 return <tr key={cliente.id}>
                   <th scope="row">{cliente.nombre}</th>
-                  <td>{cliente.cedula && <div>Cédula: {cliente.cedula}</div>}{cliente.pasaporte && <div>Pasaporte: {cliente.pasaporte}</div>}{!cliente.cedula && !cliente.pasaporte && '—'}</td>
+                  <td>{cliente.cedula && <div>{cliente.cedula}</div>}{cliente.pasaporte && <div>{cliente.pasaporte}</div>}{!cliente.cedula && !cliente.pasaporte && '—'}</td>
                   <td>{cliente.telefono || '—'}</td>
                   <td>{cliente.direccion || '—'}</td>
                   <td><span className={`business-status ${cliente.activo ? '' : 'is-inactive'}`}>{cliente.activo ? 'Activo' : 'Inactivo'}</span></td>
@@ -170,7 +170,7 @@ function ClienteEstadoDialog({ cliente, onClose, onSaved }: DialogProps & { clie
   const { busy, error, save } = useSave()
   const titulo = cliente.activo ? 'Desactivar cliente' : 'Activar cliente'
 
-  return <RecordDialog title={titulo} description={cliente.nombre} busy={busy} onClose={onClose}>
+  return <RecordDialog title={titulo} description={cliente.nombre} className="cliente-estado-dialog" busy={busy} onClose={onClose}>
     <div className="business-state-body">
       <p>{cliente.activo
         ? 'El cliente dejará de estar disponible para nuevas ventas. Sus ventas anteriores se conservarán.'
