@@ -117,6 +117,7 @@ function LimitesDialog({ existencia, onClose, onSaved }: {
       }, onSaved)
     }}>
       <fieldset className="business-fields" disabled={busy}>
+        <legend className="sr-only">Límites de stock</legend>
         <label>Stock actual<input type="text" readOnly value={existencia.stock} className="tabular-nums bg-muted!" /></label>
         <label>Stock mínimo<input name="stockMinimo" type="number" min={0} max={maximoStock} step={1}
           required defaultValue={existencia.stockMinimo} /></label>
