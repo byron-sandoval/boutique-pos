@@ -29,6 +29,7 @@ export type EmisorTicket = {
 
 export type VentaRegistrada = {
   id: number
+  registradoPor: string | null
   numeroFactura: string
   fecha: string
   subtotal: number
