@@ -120,7 +120,7 @@ function DetalleCompra({ compra, onClose }: { compra: Seleccion; onClose: () => 
           <strong>{monedaCompra.format(result.data.total)}</strong>
         </div>
       </>}
-      <div className="business-form-actions"><Button variant="outline" onClick={onClose}><X size={16} aria-hidden="true" />Cerrar</Button></div>
+      <div className="business-form-actions"><Button onClick={onClose}><X size={16} aria-hidden="true" />Cerrar</Button></div>
     </div>
   </RecordDialog>
 }
