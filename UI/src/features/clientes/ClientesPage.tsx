@@ -149,6 +149,7 @@ function ClienteForm({ cliente, onClose, onSaved }: DialogProps & { cliente: Cli
         'No se pudo guardar: ya existe un cliente con esa cédula o pasaporte.')
     }}>
       <fieldset disabled={busy}>
+        <legend className="sr-only">Datos del cliente</legend>
         <div className="business-fields">
           <label className="business-field-wide">Nombre *<input name="nombre" defaultValue={cliente?.nombre ?? ''} maxLength={100} required autoFocus /></label>
           <label>Cédula<input name="cedula" defaultValue={cliente?.cedula ?? ''} maxLength={20} /></label>
