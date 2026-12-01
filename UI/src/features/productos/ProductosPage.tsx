@@ -100,7 +100,7 @@ export function ProductosPage({ puedeEditar }: { puedeEditar: boolean }) {
           <div><h2>Catálogo de productos</h2><p>Organiza tus artículos por categoría.</p></div>
         </div>
         <div className="business-toolbar">
-          <label className="relative w-full sm:w-auto">
+          <div className="relative w-full sm:w-auto">
             <Search size={15} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input type="search" aria-label="Buscar producto por nombre o código" placeholder="Buscar producto" maxLength={100}
               className="h-8 w-full rounded-lg border border-border bg-card pr-2.5 pl-8 text-sm sm:w-52"
@@ -108,7 +108,7 @@ export function ProductosPage({ puedeEditar }: { puedeEditar: boolean }) {
                 setErrorExportacion('')
                 setBusqueda(event.currentTarget.value)
               }} />
-          </label>
+          </div>
           <select aria-label="Filtrar por categoría" className="h-8 rounded-lg border border-border bg-card px-2.5 text-sm"
             value={filtro.categoriaId} disabled={!referencias?.categorias.length}
             onChange={event => {

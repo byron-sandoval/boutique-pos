@@ -46,7 +46,7 @@ svg { flex-shrink: 0; }
 }
 .topbar-user .user-logout { color: var(--panel-text); margin-left: 6px; width: 36px; height: 36px; }
 .topbar-user .user-logout:hover { background: #f4edf2; color: var(--panel-text); }
-.user-avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #e9e2e6; color: #7b6471; font-size: 12px; font-weight: 600; }
+.user-avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #e9e2e6; color: #3A3137; font-size: 12px; font-weight: 600; }
 .user-copy { display: grid; gap: 2px; min-width: 85px; }
 .user-copy strong { font-size: 12px; font-weight: 550; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .user-copy > span { color: var(--panel-text-secondary); font-size: 11px; }
@@ -170,7 +170,7 @@ svg { flex-shrink: 0; }
 .tiny-icon { color: #b29caf; }
 .bestsellers-card { display: flex; flex-direction: column; }
 .card-footer-link { margin: auto 18px 0; border-top: 1px solid #f0edf2; padding: 10px 0; display: flex; justify-content: space-between; align-items: center; color: #9c8092; font-size: 12px; text-decoration: none; }
-.text-link { display: inline-flex; align-items: center; gap: 5px; color: #94718a; text-decoration: none; font-size: 12px; font-weight: 500; }
+.text-link { display: inline-flex; align-items: center; gap: 5px; color: #424242; text-decoration: none; font-size: 12px; font-weight: 500; }
 .text-link:hover, .card-footer-link:hover { color: #624258; }
 .sales-tabs { display: flex; gap: 8px; padding: 16px 22px 0; border-bottom: 1px solid #efebed; }
 .sales-tabs button { border-radius: 0; height: 35px; padding-inline: 2px; margin-right: 15px; font-size: 11px; font-weight: 450; color: var(--panel-text-secondary); background: transparent; border: 0; border-bottom: 2px solid transparent; }
@@ -190,7 +190,7 @@ svg { flex-shrink: 0; }
   display: inline-block;
   padding: 4px 8px;
   border-radius: 5px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
   color: #087848;
   background: #dff7e9;
@@ -200,7 +200,7 @@ svg { flex-shrink: 0; }
 .table-scroll .sale-total { color: var(--panel-text); font-weight: 550; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .text-right { text-align: right; }
 .nowrap { white-space: nowrap; }
-.table-footnote { display: flex; align-items: center; justify-content: space-between; padding: 13px 22px; font-size: 10px; color: var(--panel-text-muted); border-top: 1px solid #f2eff1; }
+.table-footnote { display: flex; align-items: center; justify-content: space-between; padding: 13px 22px; font-size: 12px; color: var(--panel-text-muted); border-top: 1px solid #f2eff1; }
 .right-column { display: flex; flex-direction: column; gap: 19px; min-width: 0; }
 .category-card { flex: 1; }
 .donut-layout { display: flex; align-items: center; gap: 23px; padding: 24px 22px 27px; }

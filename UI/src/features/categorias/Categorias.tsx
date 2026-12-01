@@ -69,7 +69,7 @@ export function Categorias({ puedeEditar }: { puedeEditar: boolean }) {
           {result.data.content.map(category => <Card className="business-detail-card business-fiscal-card flex min-h-40 flex-col p-5!" key={category.id}>
             <div className="business-section-heading">
               <span className="business-symbol"><Layers3 size={20} aria-hidden="true" /></span>
-              <h3 className="text-sm font-semibold wrap-anywhere">{category.nombre}</h3>
+              <h2 className="text-sm font-semibold wrap-anywhere">{category.nombre}</h2>
             </div>
             <dl className="business-details">
               <div>
