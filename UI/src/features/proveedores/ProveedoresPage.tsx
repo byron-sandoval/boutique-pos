@@ -105,6 +105,7 @@ function ProveedorForm({ proveedor, onClose, onSaved }: DialogProps & { proveedo
   const { busy, error, save } = useSave()
 
   return <RecordDialog title={proveedor ? 'Editar proveedor' : 'Nuevo proveedor'}
+    className="proveedor-form-dialog config-form-dialog"
     description="El nombre es obligatorio. Los datos de contacto son opcionales." busy={busy} onClose={onClose}>
     <form className="business-form" onSubmit={event => {
       event.preventDefault()
@@ -147,7 +148,7 @@ function ProveedorEstadoDialog({ proveedor, onClose, onSaved }: DialogProps & { 
   const { busy, error, save } = useSave()
   const titulo = proveedor.activo ? 'Desactivar proveedor' : 'Activar proveedor'
 
-  return <RecordDialog title={titulo} description={proveedor.nombre} busy={busy} onClose={onClose}>
+  return <RecordDialog title={titulo} description={proveedor.nombre} className="config-state-dialog" busy={busy} onClose={onClose}>
     <div className="business-state-body">
       <p>{proveedor.activo
         ? 'El proveedor dejará de aparecer en nuevas compras y seguirá visible en el historial.'
