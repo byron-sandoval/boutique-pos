@@ -116,7 +116,7 @@ function MonedaEstadoDialog({ moneda, onClose, onSaved }: {
   const { busy, error, save } = useSave()
   const titulo = moneda.activo ? 'Desactivar moneda' : 'Activar moneda'
 
-  return <RecordDialog title={titulo} description={`${moneda.nombre} (${moneda.codigo})`} busy={busy} onClose={onClose}>
+  return <RecordDialog title={titulo} description={`${moneda.nombre} (${moneda.codigo})`} className="config-state-dialog" busy={busy} onClose={onClose}>
     <div className="business-state-body">
       <p>{moneda.activo
         ? 'Esta moneda dejará de estar disponible para nuevos cobros.'
@@ -147,6 +147,7 @@ function MonedaForm({ moneda, onClose, onSaved }: {
   const esCordoba = codigo.toUpperCase() === 'NIO'
   return <RecordDialog title={moneda ? 'Editar moneda' : 'Nueva moneda'}
     description="Configura la moneda y su equivalencia en córdobas."
+    className="moneda-form-dialog config-form-dialog"
     busy={busy} onClose={onClose}>
     <form className="business-form" onSubmit={event => {
       event.preventDefault()
