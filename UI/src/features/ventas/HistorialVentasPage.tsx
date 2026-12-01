@@ -191,7 +191,7 @@ function DetalleVenta({ seleccion, onClose }: { seleccion: VentaResumen; onClose
           </>}
         </dl>
       </>}
-      <div className="business-form-actions"><Button variant="outline" onClick={onClose}>Cerrar</Button></div>
+      <div className="business-form-actions"><Button onClick={onClose}>Cerrar</Button></div>
     </div>
   </RecordDialog>
 }
