@@ -184,7 +184,7 @@ function VarianteForm({ variante, productos, onClose, onSaved }: DialogActions &
 function VarianteEstadoDialog({ variante, onClose, onSaved }: DialogActions & { variante: VarianteProducto }) {
   const { busy, error, save } = useSave()
   const titulo = variante.activo ? 'Desactivar variante' : 'Activar variante'
-  return <RecordDialog title={titulo} description={variante.sku} busy={busy} onClose={onClose}>
+  return <RecordDialog title={titulo} description={variante.sku} className="config-state-dialog" busy={busy} onClose={onClose}>
     <div className="business-state-body">
       <p>{variante.activo ? 'La variante quedará inactiva y seguirá apareciendo en el catálogo.' : 'La variante volverá a estar activa.'}</p>
       {error && <p className="notice error" role="alert">{error}</p>}

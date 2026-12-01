@@ -154,7 +154,7 @@ export function ProductoForm({ producto, referencias, onClose, onSaved }: {
             <div className="product-upload-copy">
               <strong>Arrastra y suelta una imagen</strong>
               <span className="business-help">PNG, JPG o WebP · Máximo 2 MB</span>
-              <input ref={entradaImagen} name="imagen" type="file" accept={formatos.join(',')} hidden
+              <input ref={entradaImagen} name="imagen" type="file" accept={formatos.join(',')} aria-label="Foto del producto" hidden
                 onChange={event => {
                   seleccionarImagen(event.currentTarget.files)
                   event.currentTarget.value = ''

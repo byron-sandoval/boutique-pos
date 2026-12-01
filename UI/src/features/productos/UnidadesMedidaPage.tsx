@@ -85,7 +85,7 @@ function UnidadDialog({ dialogo, onClose, onSaved }: {
   if (dialogo.tipo === 'estado') {
     const { unidad } = dialogo
     const titulo = unidad.activo ? 'Desactivar unidad' : 'Activar unidad'
-    return <RecordDialog title={titulo} description={unidad.nombre} busy={busy} onClose={onClose}>
+    return <RecordDialog title={titulo} description={unidad.nombre} className="config-state-dialog" busy={busy} onClose={onClose}>
       <div className="business-state-body">
         <p>{unidad.activo ? 'Dejará de estar disponible para asignarla a nuevos productos.' : 'Volverá a estar disponible para el catálogo.'}</p>
         {error && <p className="notice error" role="alert">{error}</p>}
@@ -102,6 +102,7 @@ function UnidadDialog({ dialogo, onClose, onSaved }: {
 
   const { unidad } = dialogo
   return <RecordDialog title={unidad ? 'Editar unidad de medida' : 'Nueva unidad de medida'}
+    className="unidad-form-dialog config-form-dialog"
     description="El símbolo es opcional. Por ejemplo, Par puede abreviarse como par." busy={busy} onClose={onClose}>
     <form className="business-form" onSubmit={event => {
       event.preventDefault()

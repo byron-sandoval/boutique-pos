@@ -262,7 +262,7 @@ type DialogActions = { onClose: () => void; onSaved: () => void }
 function ProductoEstadoDialog({ producto, onClose, onSaved }: DialogActions & { producto: Producto }) {
   const { busy, error, save } = useSave()
   const titulo = producto.activo ? 'Desactivar producto' : 'Activar producto'
-  return <RecordDialog title={titulo} description={producto.nombre} busy={busy} onClose={onClose}>
+  return <RecordDialog title={titulo} description={producto.nombre} className="config-state-dialog" busy={busy} onClose={onClose}>
     <div className="business-state-body">
       <p>{producto.activo ? 'El producto dejará de estar disponible para nuevas ventas.' : 'El producto volverá a estar activo en el catálogo.'}</p>
       {error && <p className="notice error" role="alert">{error}</p>}
@@ -281,6 +281,7 @@ function ReferenciaForm({ recurso, onClose, onSaved }: DialogActions & { recurso
   const { busy, error, save } = useSave()
   const esCategoria = recurso === 'categorias'
   return <RecordDialog title={esCategoria ? 'Nueva categoría' : 'Nueva unidad de medida'}
+    className={esCategoria ? undefined : 'unidad-form-dialog config-form-dialog'}
     description="Registra el dato que falta para crear productos." busy={busy} onClose={onClose}>
     <form className="business-form" onSubmit={event => {
       event.preventDefault()
