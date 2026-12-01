@@ -153,7 +153,7 @@ function CategoriaForm({ categoria, onClose, onSaved }: DialogActions & { catego
 function CategoriaEstadoDialog({ categoria, onClose, onSaved }: DialogActions & { categoria: Categoria }) {
   const { busy, error, save } = useSave()
   const titulo = categoria.activo ? 'Desactivar categoría' : 'Activar categoría'
-  return <RecordDialog title={titulo} description={categoria.nombre} busy={busy} onClose={onClose}>
+  return <RecordDialog title={titulo} description={categoria.nombre} className="config-state-dialog" busy={busy} onClose={onClose}>
     <div className="business-state-body">
       <p>La categoría quedará marcada como {categoria.activo ? 'inactiva' : 'activa'} en el catálogo.</p>
       {error && <p className="notice error" role="alert">{error}</p>}
