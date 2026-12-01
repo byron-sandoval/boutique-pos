@@ -124,7 +124,7 @@ function SerieEstadoDialog({ serie, onClose, onSaved }: {
   const { busy, error, save } = useSave()
   const titulo = serie.activa ? 'Desactivar serie' : 'Activar serie'
 
-  return <RecordDialog title={titulo} description={`Serie ${serie.prefijo}`} busy={busy} onClose={onClose}>
+  return <RecordDialog title={titulo} description={`Serie ${serie.prefijo}`} className="config-state-dialog" busy={busy} onClose={onClose}>
     <div className="business-state-body">
       <p>{serie.activa
         ? 'La serie dejará de estar disponible para nuevas facturas.'
@@ -157,6 +157,7 @@ function SerieFacturaForm({ serie, sucursales, nombreSucursal, onClose, onSaved 
 
   return <RecordDialog title={serie ? 'Editar serie de factura' : 'Nueva serie de factura'}
     description={serie ? `Sucursal ${nombreSucursal}. El siguiente número se asigna automáticamente al facturar.` : 'Configura la numeración para una sucursal activa.'}
+    className="serie-form-dialog config-form-dialog"
     busy={busy} onClose={onClose}>
     <form className="business-form" onSubmit={event => {
       event.preventDefault()
