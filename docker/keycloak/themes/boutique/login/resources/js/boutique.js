@@ -10,18 +10,19 @@
     panel.className = 'boutique-story'
     panel.setAttribute('aria-label', 'Boutique POS')
     panel.innerHTML = `
-      <div class="boutique-photo" aria-hidden="true"></div>
-      <div class="boutique-wordmark">${shoppingBag}<span>Boutique <b>POS</b></span></div>
+      <svg class="boutique-contours" viewBox="0 0 240 1000" preserveAspectRatio="none" fill="none" aria-hidden="true" focusable="false">
+        <path d="M30-60C270 170 230 240 120 420S10 660 180 1060"/>
+        <path d="M65-60C305 170 265 240 155 420S45 660 215 1060"/>
+        <path d="M100-60C340 170 300 240 190 420S80 660 250 1060"/>
+      </svg>
+      <div class="boutique-wordmark">${shoppingBag}<span>BOUTIQUE POS</span></div>
       <div class="boutique-story-content">
-        <p class="boutique-eyebrow">SISTEMA DE GESTIÓN PARA BOUTIQUES</p>
-        <h1>Tu colección.<br>Tu negocio.<br><em>En armonía.</em></h1>
-        <p class="boutique-description">Ventas, inventario, caja y clientes<br>en un solo lugar.</p>
-        <div class="boutique-features">
-          <div><span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 3h2l3 12h10l3-8H6M9 19h.01M18 19h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Ventas<br>rápidas</div>
-          <div><span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 10 9-5M12 12 3 7m9 5v10M7.5 4.5l9 5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span>Control de<br>inventario</div>
-          <div><span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 14h3v7H4v-7Zm7-6h3v13h-3V8Zm7-5h3v18h-3V3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span>Resumen<br>de ventas</div>
-        </div>
+        <p class="boutique-eyebrow">GESTIÓN PARA BOUTIQUES</p>
+        <h2>Tu colección.<br>Tu negocio.<br><em>En armonía.</em></h2>
+        <div class="boutique-story-rule" aria-hidden="true"></div>
+        <p class="boutique-description">Ventas, inventario, caja, clientes y reportes en un solo lugar.</p>
       </div>
+      <p class="boutique-story-footer">MODA MASCULINA · FEMENINA</p>
     `
 
     login.before(panel)
@@ -30,7 +31,7 @@
     const header = document.getElementById('kc-header-wrapper')
     if (header) {
       header.classList.add('boutique-login-brand')
-      header.innerHTML = '<span>Boutique <b>POS</b></span>'
+      header.innerHTML = `<span class="boutique-mobile-brand">${shoppingBag}Boutique POS</span><span>PORTAL DE GESTIÓN</span>`
       const card = login.querySelector('.card-pf')
       const brandHeader = document.getElementById('kc-header')
       if (card && brandHeader) card.prepend(brandHeader)
@@ -41,7 +42,7 @@
       const title = document.getElementById('kc-page-title')
       const subtitle = document.createElement('p')
       subtitle.className = 'boutique-login-subtitle'
-      subtitle.textContent = 'Inicia sesión para gestionar tu boutique'
+      subtitle.textContent = 'Ingresa tus credenciales para acceder al sistema.'
       title?.after(subtitle)
       const username = document.getElementById('username')
       const password = document.getElementById('password')
@@ -53,8 +54,8 @@
     if (card) {
       const footer = document.createElement('div')
       footer.className = 'boutique-login-footer'
-      footer.innerHTML = `<div>${shoppingBag}<strong>Boutique POS</strong></div><p>Tu boutique, siempre bajo control.</p>`
-      card.append(footer)
+      footer.textContent = `© ${new Date().getFullYear()} Boutique POS`
+      card.after(footer)
     }
   }
 

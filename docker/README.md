@@ -19,9 +19,8 @@ Despues selecciona el realm `boutique` en la consola de Keycloak y entra en
 **Realm settings > Themes > Login theme**, elige **boutique** y guarda.
 Crear los archivos no activa el tema en un realm que ya existe.
 
-El tema incluye una composicion de dos columnas y un fondo fotografico generado
-en `resources/img/boutique-login.png`, servido localmente por Keycloak.
-El movimiento suave del fondo es automatico y respeta la preferencia de movimiento reducido.
+El tema incluye una composicion minimalista de dos columnas en tonos ciruela,
+con curvas decorativas SVG y sin cargar fotografias de fondo.
 En pantallas pequenas se muestra el formulario. Los formularios de acceso,
 recuperacion y acciones requeridas siguen siendo los originales de Keycloak.
 No se habilita el registro publico ni se cambia la configuracion del correo.
