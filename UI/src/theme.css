@@ -45,7 +45,7 @@
 .dark .nav-children a.is-active { background: var(--accent); color: var(--accent-foreground); }
 .dark .nav-children { border-color: var(--border); }
 .dark .topbar-user .user-logout { color: var(--panel-text-secondary); }
-.dark .topbar-user .user-logout:hover { background: #242122; color: var(--panel-text); }
+.dark .topbar-user .user-logout:hover { background: #3b2028; color: #c74f5d; }
 .dark .user-avatar { background: var(--accent); color: var(--accent-foreground); }
 .dark .user-copy > span, .dark .page-heading p:not(.eyebrow), .dark .welcome { color: #bcb7ba; }
 .dark .eyebrow, .dark .heading-dot { color: #bf98b2; }

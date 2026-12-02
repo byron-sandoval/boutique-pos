@@ -44,10 +44,10 @@ svg { flex-shrink: 0; }
   .topbar-welcome h1 { font-size: 14px; }
   .topbar-welcome p { display: none; }
 }
-.topbar-user .user-logout { color: var(--panel-text); margin-left: 6px; width: 36px; height: 36px; }
-.topbar-user .user-logout:hover { background: #f4edf2; color: var(--panel-text); }
+.topbar-user .user-logout { color: var(--panel-text-secondary); margin-left: 6px; width: 36px; height: 36px; }
+.topbar-user .user-logout:hover { background: #fff1f2; color: #be123c; }
 .user-avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #e9e2e6; color: #3A3137; font-size: 12px; font-weight: 600; }
-.user-copy { display: grid; gap: 2px; min-width: 85px; }
+.user-copy { display: grid; align-content: center; gap: 2px; min-width: 0; transform: translateY(2px); }
 .user-copy strong { font-size: 12px; font-weight: 550; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .user-copy > span { color: var(--panel-text-secondary); font-size: 11px; }
 .panel-content { padding: 32px 34px 20px; width: 100%; max-width: 1550px; margin-inline: auto; flex: 1; min-width: 0; outline: none; }
