@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Pencil, Plus, Power, Save, UsersRound } from 'lucide-react'
+import { KeyRound, Pencil, Plus, Power, Save, UsersRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { RecordDialog } from '@/features/empresa/RecordDialog'
@@ -8,12 +8,12 @@ import type { Sucursal } from '@/features/empresa/model'
 import { PaginacionCatalogo } from '@/features/productos/PaginacionCatalogo'
 import { useFlashMessage } from '@/lib/use-flash-message'
 import { cargarSucursalesUsuarios, usuariosService } from './data'
-import { usuarioAlta, usuarioPerfil } from './model'
+import { usuarioAlta, usuarioPasswordTemporal, usuarioPerfil } from './model'
 import type { Usuario, RolesUsuarios } from './model'
 import '@/features/empresa/empresa.css'
 import './usuarios.css'
 
-type Dialogo = { tipo: 'editor'; usuario: Usuario | null } | { tipo: 'estado'; usuario: Usuario }
+type Dialogo = { tipo: 'editor'; usuario: Usuario | null } | { tipo: 'estado' | 'password'; usuario: Usuario }
 type DialogProps = { onClose: () => void; onSaved: (mensaje: string) => void }
 
 export function UsuariosPage({ usuarioActualKeycloakId }: { usuarioActualKeycloakId: string | null }) {
@@ -81,6 +81,10 @@ export function UsuariosPage({ usuarioActualKeycloakId }: { usuarioActualKeycloa
                   <td><span className={`business-status ${usuario.activo ? '' : 'is-inactive'}`}>{usuario.activo ? 'Activo' : 'Inactivo'}</span></td>
                   <td><div className="business-table-actions">
                     <Button variant="outline" size="icon-sm" data-table-action="edit" title="Editar usuario" aria-label={`Editar usuario ${usuario.username || usuario.nombre}`} disabled={!sucursales} onClick={() => abrir({ tipo: 'editor', usuario })}><Pencil size={14} aria-hidden="true" /></Button>
+                    <Button variant="outline" size="icon-sm" className={esCuentaActual ? 'usuario-estado-bloqueado' : undefined} disabled={esCuentaActual}
+                      title={esCuentaActual ? 'No puedes restablecer tu propia contraseña desde esta opción' : 'Restablecer contraseña'}
+                      aria-label={esCuentaActual ? 'No puedes restablecer tu propia contraseña desde esta opción' : `Restablecer contraseña de ${usuario.username || usuario.nombre}`}
+                      onClick={() => abrir({ tipo: 'password', usuario })}><KeyRound size={14} aria-hidden="true" /></Button>
                     <Button variant="outline" size="icon-sm" className={esCuentaActual ? 'usuario-estado-bloqueado' : undefined} data-table-action={usuario.activo ? 'deactivate' : 'activate'} disabled={esCuentaActual} title={esCuentaActual ? 'No puedes desactivar tu propia cuenta' : `${accion} usuario`} aria-label={esCuentaActual ? 'No puedes desactivar tu propia cuenta' : `${accion} usuario ${usuario.username || usuario.nombre}`} onClick={() => abrir({ tipo: 'estado', usuario })}><Power size={14} aria-hidden="true" /></Button>
                   </div></td>
                 </tr>
@@ -92,6 +96,7 @@ export function UsuariosPage({ usuarioActualKeycloakId }: { usuarioActualKeycloa
     </Card>
     {dialogo?.tipo === 'editor' && sucursales && <UsuarioForm usuario={dialogo.usuario} sucursales={sucursales} onClose={() => setDialogo(null)} onSaved={alGuardar} />}
     {dialogo?.tipo === 'estado' && <UsuarioEstadoDialog usuario={dialogo.usuario} onClose={() => setDialogo(null)} onSaved={alGuardar} />}
+    {dialogo?.tipo === 'password' && <UsuarioPasswordDialog usuario={dialogo.usuario} onClose={() => setDialogo(null)} onSaved={alGuardar} />}
   </div>
 }
 
@@ -131,6 +136,38 @@ function UsuarioForm({ usuario, sucursales, onClose, onSaved }: DialogProps & { 
       </fieldset>
       {error && <p className="notice error" role="alert">{error}</p>}
       <div className="business-form-actions"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancelar</Button><Button type="submit" disabled={busy}><Save size={15} aria-hidden="true" />{busy ? 'Guardando…' : 'Guardar usuario'}</Button></div>
+    </form>
+  </RecordDialog>
+}
+
+function UsuarioPasswordDialog({ usuario, onClose, onSaved }: DialogProps & { usuario: Usuario }) {
+  const { busy, error, save } = useSave()
+  return <RecordDialog title="Restablecer contraseña" description={usuario.username || usuario.nombre}
+    className="usuario-form-dialog usuario-password-dialog" busy={busy} onClose={onClose}>
+    <form className="business-form" autoComplete="off" onSubmit={event => {
+      event.preventDefault()
+      const form = new FormData(event.currentTarget)
+      void save(() => usuariosService.restablecerPassword(usuario.id, usuarioPasswordTemporal(form)),
+        () => onSaved('Contraseña temporal asignada. El usuario deberá cambiarla al iniciar sesión.'))
+    }}>
+      <p className="usuario-password-ayuda">El usuario deberá cambiar la contraseña temporal al iniciar sesión. Se cerrarán sus sesiones en Keycloak.</p>
+      <fieldset disabled={busy}>
+        <legend className="sr-only">Nueva contraseña temporal</legend>
+        <div className="business-fields">
+          <label className="business-field-wide">Contraseña temporal *
+            <input name="password" type="password" minLength={8} maxLength={128} required autoComplete="new-password" autoFocus />
+            <span className="business-help">Entre 8 y 128 caracteres.</span>
+          </label>
+          <label className="business-field-wide">Confirmar contraseña *
+            <input name="confirmacion" type="password" minLength={8} maxLength={128} required autoComplete="new-password" />
+          </label>
+        </div>
+      </fieldset>
+      {error && <p className="notice error" role="alert">{error}</p>}
+      <div className="business-form-actions">
+        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancelar</Button>
+        <Button type="submit" disabled={busy}><KeyRound size={15} aria-hidden="true" />{busy ? 'Guardando…' : 'Restablecer contraseña'}</Button>
+      </div>
     </form>
   </RecordDialog>
 }

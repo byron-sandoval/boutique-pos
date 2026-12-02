@@ -1,4 +1,6 @@
 .business-dialog.usuario-form-dialog { width: min(560px, calc(100vw - 24px)); }
+.business-dialog.usuario-password-dialog { width: min(440px, calc(100vw - 24px)); }
+.usuario-password-ayuda { margin: 0 0 12px; color: var(--panel-text-secondary); font-size: 13px; line-height: 1.5; }
 .usuario-form-dialog .business-dialog-heading, .usuario-estado-dialog .business-dialog-heading { padding: 12px 16px 10px; }
 .usuario-form-dialog .business-dialog-heading h2, .usuario-estado-dialog .business-dialog-heading h2 { font-size: 17px; }
 .usuario-form-dialog .business-dialog-heading p, .usuario-estado-dialog .business-dialog-heading p { margin-top: 3px; }

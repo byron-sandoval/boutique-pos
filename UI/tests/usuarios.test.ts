@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { usuarioAlta, usuarioPerfil } from '../src/features/usuarios/model.ts'
+import { usuarioAlta, usuarioPasswordTemporal, usuarioPerfil } from '../src/features/usuarios/model.ts'
 import { createUsuariosService } from '../src/features/usuarios/service.ts'
 
 const datos = { sucursalId: '7', cedula: ' CED-7 ', nombre: ' Operador ', username: ' operador ', email: ' operador@example.com ', rol: 'CAJERO', password: 'Temporal-123' }
@@ -69,4 +69,29 @@ test('usuarios usa sus endpoints y conserva la paginación y el estado explícit
   assert.equal(llamadas[4].path, 'usuarios/roles?ids=42,7')
   assert.equal(llamadas[4].options?.signal, signal)
   assert.equal(llamadas[4].options?.method, undefined)
+})
+
+test('restablecer exige confirmación y conserva la contraseña sin enviar datos del perfil', () => {
+  const password = ' Temporal de prueba '
+  assert.deepEqual(usuarioPasswordTemporal(formulario({ ...datos, password, confirmacion: password })), { password })
+  for (const passwordInvalido of ['', 'corta', ' '.repeat(8), 'x'.repeat(129)]) {
+    assert.throws(() => usuarioPasswordTemporal(formulario({ password: passwordInvalido, confirmacion: passwordInvalido })), /contraseña temporal/)
+  }
+  assert.throws(() => usuarioPasswordTemporal(formulario({ password, confirmacion: password.trim() })), /no coinciden/)
+  assert.throws(() => usuarioPasswordTemporal(formulario({ password })), /no coinciden/)
+})
+
+test('restablecer usa una petición protegida sin incluir la contraseña en la URL ni la confirmación en el cuerpo', async () => {
+  const llamadas: { path: string; options?: RequestInit & { readConflictDetail?: boolean } }[] = []
+  const servicio = createUsuariosService(async <T>(path: string, options?: RequestInit & { readConflictDetail?: boolean }) => {
+    llamadas.push({ path, options })
+    return undefined as T
+  })
+  const resultado = await servicio.restablecerPassword(42, usuarioPasswordTemporal(formulario({ password: 'Temporal-prueba', confirmacion: 'Temporal-prueba' })))
+  assert.equal(resultado, undefined)
+  assert.equal(llamadas.length, 1)
+  assert.equal(llamadas[0].path, 'usuarios/42/password-temporal')
+  assert.equal(llamadas[0].options?.method, 'POST')
+  assert.equal(llamadas[0].options?.readConflictDetail, true)
+  assert.deepEqual(JSON.parse(String(llamadas[0].options?.body)), { password: 'Temporal-prueba' })
 })

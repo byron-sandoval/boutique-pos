@@ -8,6 +8,14 @@ export const usuariosService = createUsuariosService(async <T>(path: string, opt
   try {
     return await api<T>(path, options)
   } catch (error) {
+    if (error instanceof ApiError && path.endsWith('/password-temporal')) {
+      if (error.status === 400) {
+        throw new Error('Keycloak no aceptó la contraseña temporal. Revisa los requisitos de contraseña configurados.', { cause: error })
+      }
+      if (error.status === 503 || error.status === 0) {
+        throw new Error('No se pudo confirmar el restablecimiento. La contraseña podría haberse cambiado; verifica el acceso del usuario antes de reintentar.', { cause: error })
+      }
+    }
     if (error instanceof ApiError && error.status === 503 && options?.method && options.method !== 'GET') {
       throw new Error('No se pudo confirmar la sincronización con Keycloak. Cierra este cuadro y actualiza la lista antes de reintentar. Si continúa, revisa la conexión administrativa de Keycloak.', { cause: error })
     }

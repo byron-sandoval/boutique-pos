@@ -45,3 +45,14 @@ export function usuarioAlta(form: FormData): UsuarioAlta {
   }
   return { ...perfil, username: texto(form, 'username', 50, true), rol, activo: true, password }
 }
+
+export function usuarioPasswordTemporal(form: FormData): { password: string } {
+  const password = String(form.get('password') ?? '')
+  if (!password.trim() || password.length < 8 || password.length > 128) {
+    throw new Error('La contraseña temporal debe tener entre 8 y 128 caracteres.')
+  }
+  if (password !== String(form.get('confirmacion') ?? '')) {
+    throw new Error('Las contraseñas no coinciden.')
+  }
+  return { password }
+}

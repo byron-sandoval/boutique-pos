@@ -13,5 +13,6 @@ export function createUsuariosService(request: Request) {
     crear: (datos: UsuarioAlta) => escribir<Usuario>('usuarios', 'POST', datos),
     actualizar: (id: number, datos: UsuarioPerfil) => escribir<Usuario>(`usuarios/${id}`, 'PUT', datos),
     estado: (id: number, activo: boolean) => escribir<Usuario>(`usuarios/${id}/estado`, 'PATCH', { activo }),
+    restablecerPassword: (id: number, datos: { password: string }) => escribir<void>(`usuarios/${id}/password-temporal`, 'POST', datos),
   }
 }
