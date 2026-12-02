@@ -8,6 +8,7 @@ import com.boutique.backend.shared.exception.ServicioExternoException;
 import com.boutique.backend.shared.exception.ConflictoException;
 import com.boutique.backend.usuario.dto.UsuarioCreateRequest;
 import com.boutique.backend.usuario.dto.UsuarioResponse;
+import com.boutique.backend.usuario.dto.UsuarioPasswordTemporalRequest;
 import com.boutique.backend.usuario.dto.RolUsuario;
 import com.boutique.backend.usuario.service.UsuarioService;
 import org.junit.jupiter.api.AfterEach;
@@ -152,6 +153,28 @@ class UsuarioControllerTest {
             {"sucursalId":1,"cedula":"CED-1","nombre":"Operador","username":"operador",
              "email":"operador@example.com","rol":"%s","activo":true,"password":"%s"}
             """.formatted(rol, password);
+    }
+
+    @Test
+    void restablecerDevuelve204SinExponerLaContrasena() throws Exception {
+        mvc.perform(post("/api/usuarios/5/password-temporal").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"password\":\"Temporal-prueba-123\"}"))
+            .andExpect(status().isNoContent())
+            .andExpect(content().string(""));
+        verify(service).restablecerPasswordTemporal(5L, new UsuarioPasswordTemporalRequest("Temporal-prueba-123"));
+    }
+
+    @Test
+    void restablecerRechazaContrasenasInvalidasSinExponerlas() throws Exception {
+        for (String password : List.of("", "        ", "corta", "x".repeat(129))) {
+            mvc.perform(post("/api/usuarios/5/password-temporal").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"password\":\"" + password + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(not(containsString("\"password\""))));
+        }
+        mvc.perform(post("/api/usuarios/5/password-temporal").contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
     }
 
     @ParameterizedTest

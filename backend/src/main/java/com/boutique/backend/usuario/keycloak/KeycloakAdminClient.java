@@ -126,6 +126,23 @@ public class KeycloakAdminClient {
         });
     }
 
+    public void restablecerPasswordTemporal(String id, String password) {
+        ejecutar(() -> {
+            String token = token();
+            client.put().uri("/admin/realms/{realm}/users/{id}/reset-password", properties.realm(), id)
+                .headers(headers -> headers.setBearerAuth(token)).contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("type", "password", "value", password, "temporary", true))
+                .retrieve().toBodilessEntity();
+            try {
+                client.post().uri("/admin/realms/{realm}/users/{id}/logout", properties.realm(), id)
+                    .headers(headers -> headers.setBearerAuth(token)).retrieve().toBodilessEntity();
+            } catch (RestClientException exception) {
+                throw new ServicioExternoException("La contraseña temporal se asignó, pero no se pudo confirmar el cierre de sesiones en Keycloak.");
+            }
+            return null;
+        });
+    }
+
     // Solo compensa cuentas recien creadas cuya transaccion local se cancelo.
     public void eliminarCuentaNoPersistida(String id) {
         ejecutar(() -> {

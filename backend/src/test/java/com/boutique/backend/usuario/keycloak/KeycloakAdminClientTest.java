@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
@@ -207,6 +208,69 @@ class KeycloakAdminClientTest {
             .andRespond(withStatus(HttpStatus.FORBIDDEN));
 
         assertThrows(ServicioExternoException.class, () -> client.consultarRolesPos(List.of("kc-1")));
+        server.verify();
+    }
+
+    @Test
+    void restableceComoTemporalYCierraSesionesSinCambiarPerfilNiRoles() {
+        token();
+        server.expect(requestTo("http://keycloak.test/admin/realms/boutique/users/kc-1/reset-password"))
+            .andExpect(method(HttpMethod.PUT)).andExpect(header("Authorization", "Bearer token-falso"))
+            .andExpect(jsonPath("$.type").value("password"))
+            .andExpect(jsonPath("$.value").value(" Temporal-prueba-123 "))
+            .andExpect(jsonPath("$.temporary").value(true))
+            .andExpect(jsonPath("$.enabled").doesNotExist())
+            .andExpect(jsonPath("$.username").doesNotExist())
+            .andRespond(withStatus(HttpStatus.NO_CONTENT));
+        server.expect(requestTo("http://keycloak.test/admin/realms/boutique/users/kc-1/logout"))
+            .andExpect(method(HttpMethod.POST)).andExpect(header("Authorization", "Bearer token-falso"))
+            .andRespond(withStatus(HttpStatus.NO_CONTENT));
+
+        client.restablecerPasswordTemporal("kc-1", " Temporal-prueba-123 ");
+
+        server.verify();
+    }
+
+    @Test
+    void noCierraSesionesSiLaPoliticaRechazaLaContrasena() {
+        token();
+        server.expect(requestTo("http://keycloak.test/admin/realms/boutique/users/kc-1/reset-password"))
+            .andRespond(withStatus(HttpStatus.BAD_REQUEST).body("contrasena-reservada"));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+            () -> client.restablecerPasswordTemporal("kc-1", "contrasena-reservada"));
+
+        assertEquals(400, error.getStatusCode().value());
+        assertFalse(error.getMessage().contains("contrasena-reservada"));
+        server.verify();
+    }
+
+    @Test
+    void noConfirmaUnRestablecimientoCuandoKeycloakFalla() {
+        token();
+        server.expect(requestTo("http://keycloak.test/admin/realms/boutique/users/kc-1/reset-password"))
+            .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE).body("contrasena-reservada"));
+
+        ServicioExternoException error = assertThrows(ServicioExternoException.class,
+            () -> client.restablecerPasswordTemporal("kc-1", "contrasena-reservada"));
+
+        assertFalse(error.getMessage().contains("contrasena-reservada"));
+        server.verify();
+    }
+
+    @Test
+    void informaCuandoLaContrasenaSeAsignoPeroFalloElCierreDeSesiones() {
+        token();
+        server.expect(requestTo("http://keycloak.test/admin/realms/boutique/users/kc-1/reset-password"))
+            .andRespond(withStatus(HttpStatus.NO_CONTENT));
+        server.expect(requestTo("http://keycloak.test/admin/realms/boutique/users/kc-1/logout"))
+            .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE).body("contrasena-reservada"));
+
+        ServicioExternoException error = assertThrows(ServicioExternoException.class,
+            () -> client.restablecerPasswordTemporal("kc-1", "contrasena-reservada"));
+
+        assertEquals("La contraseña temporal se asignó, pero no se pudo confirmar el cierre de sesiones en Keycloak.", error.getMessage());
+        assertFalse(error.getMessage().contains("contrasena-reservada"));
         server.verify();
     }
 

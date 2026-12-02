@@ -8,6 +8,7 @@ import com.boutique.backend.usuario.dto.UsuarioCreateRequest;
 import com.boutique.backend.usuario.dto.UsuarioEstadoRequest;
 import com.boutique.backend.usuario.dto.UsuarioResponse;
 import com.boutique.backend.usuario.dto.UsuarioUpdateRequest;
+import com.boutique.backend.usuario.dto.UsuarioPasswordTemporalRequest;
 import com.boutique.backend.usuario.dto.RolUsuario;
 import com.boutique.backend.usuario.service.UsuarioService;
 import jakarta.validation.Valid;
@@ -77,6 +78,13 @@ public class UsuarioController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable @Positive Long id) {
         usuarioService.cambiarEstado(id, false);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/password-temporal")
+    public ResponseEntity<Void> restablecerPasswordTemporal(@PathVariable @Positive Long id,
+        @Valid @RequestBody UsuarioPasswordTemporalRequest request) {
+        usuarioService.restablecerPasswordTemporal(id, request);
         return ResponseEntity.noContent().build();
     }
 }

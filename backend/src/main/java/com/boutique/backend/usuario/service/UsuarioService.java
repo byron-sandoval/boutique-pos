@@ -12,6 +12,7 @@ import com.boutique.backend.shared.exception.ServicioExternoException;
 import com.boutique.backend.usuario.dto.UsuarioCreateRequest;
 import com.boutique.backend.usuario.dto.UsuarioResponse;
 import com.boutique.backend.usuario.dto.UsuarioUpdateRequest;
+import com.boutique.backend.usuario.dto.UsuarioPasswordTemporalRequest;
 import com.boutique.backend.usuario.dto.RolUsuario;
 import com.boutique.backend.usuario.entity.Usuario;
 import com.boutique.backend.usuario.keycloak.KeycloakAdminClient;
@@ -116,6 +117,17 @@ public class UsuarioService {
         UsuarioResponse response = usuarioMapper.toResponse(guardar(usuario));
         despuesCommit(id, () -> keycloak.cambiarEstado(response.keycloakId(), activo));
         return response;
+    }
+
+    public void restablecerPasswordTemporal(@NotNull @Positive Long id,
+        @NotNull @Valid UsuarioPasswordTemporalRequest request) {
+        Usuario usuario = buscarUsuario(id);
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof Jwt jwt
+            && usuario.getKeycloakId().equals(jwt.getSubject())) {
+            throw new ConflictoException("No puedes restablecer tu propia contraseña desde esta opción.");
+        }
+        keycloak.restablecerPasswordTemporal(usuario.getKeycloakId(), request.password());
     }
 
     private Sucursal buscarSucursalActiva(Long id) {

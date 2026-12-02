@@ -47,6 +47,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verify;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -148,6 +149,41 @@ class SecurityConfigTest {
 
         mvc.perform(get("/api/usuarios").header("Authorization", "Bearer admin-token"))
             .andExpect(status().isOk());
+    }
+
+    @Test
+    void restablecerContrasenaRequiereAutenticacion() throws Exception {
+        mvc.perform(post("/api/usuarios/5/password-temporal").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"password\":\"Temporal-prueba-123\"}"))
+            .andExpect(status().isUnauthorized());
+        verifyNoInteractions(usuarioService);
+    }
+
+    @Test
+    void cajeroNoPuedeRestablecerContrasenasAunqueLlameDirectamenteAlEndpoint() throws Exception {
+        when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(true, true)));
+        mvc.perform(post("/api/usuarios/5/password-temporal").header("Authorization", "Bearer cajero-token")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"Temporal-prueba-123\"}"))
+            .andExpect(status().isForbidden());
+        verifyNoInteractions(usuarioService);
+    }
+
+    @Test
+    void adminActivoPuedeRestablecerUnaContrasena() throws Exception {
+        when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(true, true)));
+        mvc.perform(post("/api/usuarios/5/password-temporal").header("Authorization", "Bearer admin-token")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"Temporal-prueba-123\"}"))
+            .andExpect(status().isNoContent());
+        verify(usuarioService).restablecerPasswordTemporal(org.mockito.ArgumentMatchers.eq(5L), any());
+    }
+
+    @Test
+    void adminDesactivadoNoPuedeRestablecerContrasenas() throws Exception {
+        when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(false, true)));
+        mvc.perform(post("/api/usuarios/5/password-temporal").header("Authorization", "Bearer admin-token")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"Temporal-prueba-123\"}"))
+            .andExpect(status().isForbidden());
+        verifyNoInteractions(usuarioService);
     }
 
     @Test
