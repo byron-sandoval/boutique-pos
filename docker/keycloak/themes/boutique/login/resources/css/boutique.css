@@ -31,6 +31,7 @@
 .boutique-split-layout .login-pf-header { margin-bottom: 0; }
 .boutique-split-layout #kc-page-title { margin: 0 0 14px; text-align: left; }
 .boutique-login-subtitle { margin: 0; color: #655560; font-size: 14px; line-height: 1.6; text-align: left; }
+.boutique-password-help { margin: 7px 0 0; color: #655560; font-size: 12px; line-height: 1.5; }
 .boutique-split-layout label { margin-bottom: 7px; font-size: 13px; font-weight: 600; }
 .boutique-split-layout .form-group { margin-bottom: 22px; }
 .boutique-split-layout .pf-c-input-group { background: transparent; }

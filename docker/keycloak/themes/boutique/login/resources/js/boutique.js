@@ -50,6 +50,33 @@
       password?.setAttribute('placeholder', 'Ingresa tu contraseña')
     }
 
+    const passwordNew = document.getElementById('password-new')
+    const passwordConfirm = document.getElementById('password-confirm')
+    if (passwordNew && passwordConfirm) {
+      for (const input of [passwordNew, passwordConfirm]) {
+        input.minLength = Math.max(input.minLength, 8)
+        input.required = true
+        const updateLengthMessage = () => {
+          input.setCustomValidity(input.value.length > 0 && input.value.length < input.minLength
+            ? `La contraseña debe tener al menos ${input.minLength} caracteres.` : '')
+        }
+        input.addEventListener('input', updateLengthMessage)
+        input.addEventListener('change', updateLengthMessage)
+        input.addEventListener('invalid', updateLengthMessage)
+      }
+      const help = document.createElement('p')
+      help.id = 'boutique-password-help'
+      help.className = 'boutique-password-help'
+      help.textContent = 'La contraseña debe tener al menos 8 caracteres.'
+      const helpAnchor = passwordNew.closest('.pf-c-input-group') || passwordNew
+      helpAnchor.after(help)
+      for (const input of [passwordNew, passwordConfirm]) {
+        const descriptions = new Set((input.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean))
+        descriptions.add(help.id)
+        input.setAttribute('aria-describedby', [...descriptions].join(' '))
+      }
+    }
+
     const card = login.querySelector('.card-pf')
     if (card) {
       const footer = document.createElement('div')

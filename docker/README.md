@@ -25,6 +25,12 @@ En pantallas pequenas se muestra el formulario. Los formularios de acceso,
 recuperacion y acciones requeridas siguen siendo los originales de Keycloak.
 No se habilita el registro publico ni se cambia la configuracion del correo.
 
+El realm de importacion exige contrasenas de al menos 8 caracteres (`length(8)`).
+Para un realm ya creado, configura **Authentication > Policies > Password policy > Minimum Length: 8**;
+editar el JSON de importacion no actualiza un realm existente.
+El formulario de cambio de contrasena muestra la indicacion y valida tambien en el navegador;
+la politica del servidor es la que impide guardar una contrasena mas corta incluso sin JavaScript.
+
 ## Antes de iniciar
 
 Edita `.env` en esta carpeta y asigna tus propias contrasenas:
