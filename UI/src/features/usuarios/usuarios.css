@@ -14,6 +14,8 @@
 .business-dialog.usuario-estado-dialog { width: min(440px, calc(100vw - 24px)); }
 .usuario-estado-dialog .business-state-body { padding: 14px 16px; font-size: 12px; line-height: 1.5; }
 .usuario-estado-dialog .business-state-body > p { margin-bottom: 14px; }
+.business-table-actions [data-table-action="password"] { --business-action-color: #3b82f6; }
+.dark .business-table-actions [data-table-action="password"] { --business-action-color: #60a5fa; }
 .business-table-actions .usuario-estado-bloqueado:disabled {
   background: var(--muted);
   border-color: var(--border);

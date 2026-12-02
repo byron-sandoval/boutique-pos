@@ -81,7 +81,7 @@ export function UsuariosPage({ usuarioActualKeycloakId }: { usuarioActualKeycloa
                   <td><span className={`business-status ${usuario.activo ? '' : 'is-inactive'}`}>{usuario.activo ? 'Activo' : 'Inactivo'}</span></td>
                   <td><div className="business-table-actions">
                     <Button variant="outline" size="icon-sm" data-table-action="edit" title="Editar usuario" aria-label={`Editar usuario ${usuario.username || usuario.nombre}`} disabled={!sucursales} onClick={() => abrir({ tipo: 'editor', usuario })}><Pencil size={14} aria-hidden="true" /></Button>
-                    <Button variant="outline" size="icon-sm" className={esCuentaActual ? 'usuario-estado-bloqueado' : undefined} disabled={esCuentaActual}
+                    <Button variant="outline" size="icon-sm" data-table-action="password" className={esCuentaActual ? 'usuario-estado-bloqueado' : undefined} disabled={esCuentaActual}
                       title={esCuentaActual ? 'No puedes restablecer tu propia contraseña desde esta opción' : 'Restablecer contraseña'}
                       aria-label={esCuentaActual ? 'No puedes restablecer tu propia contraseña desde esta opción' : `Restablecer contraseña de ${usuario.username || usuario.nombre}`}
                       onClick={() => abrir({ tipo: 'password', usuario })}><KeyRound size={14} aria-hidden="true" /></Button>
@@ -98,6 +98,11 @@ export function UsuariosPage({ usuarioActualKeycloakId }: { usuarioActualKeycloa
     {dialogo?.tipo === 'estado' && <UsuarioEstadoDialog usuario={dialogo.usuario} onClose={() => setDialogo(null)} onSaved={alGuardar} />}
     {dialogo?.tipo === 'password' && <UsuarioPasswordDialog usuario={dialogo.usuario} onClose={() => setDialogo(null)} onSaved={alGuardar} />}
   </div>
+}
+
+function actualizarAvisoPassword(input: HTMLInputElement) {
+  input.setCustomValidity(input.value.length > 0 && input.value.length < input.minLength
+    ? `La contraseña debe tener al menos ${input.minLength} caracteres.` : '')
 }
 
 function UsuarioForm({ usuario, sucursales, onClose, onSaved }: DialogProps & { usuario: Usuario | null; sucursales: Sucursal[] }) {
@@ -130,7 +135,8 @@ function UsuarioForm({ usuario, sucursales, onClose, onSaved }: DialogProps & { 
           {!usuario && <>
             <label>Usuario de acceso *<input name="username" maxLength={50} required autoComplete="off" autoCapitalize="none" spellCheck={false} /></label>
             <label>Rol *<select name="rol" defaultValue="CAJERO" required><option value="CAJERO">Cajero</option><option value="ADMIN">Administrador</option></select></label>
-            <label className="business-field-wide">Contraseña temporal *<input name="password" type="password" minLength={8} maxLength={128} required autoComplete="new-password" /><span className="business-help">Mínimo 8 caracteres. La cambiará al iniciar sesión por primera vez.</span></label>
+            <label className="business-field-wide">Contraseña temporal *<input name="password" type="password" minLength={8} maxLength={128} required autoComplete="new-password"
+              onInput={event => actualizarAvisoPassword(event.currentTarget)} onInvalid={event => actualizarAvisoPassword(event.currentTarget)} /><span className="business-help">Mínimo 8 caracteres. La cambiará al iniciar sesión por primera vez.</span></label>
           </>}
         </div>
       </fieldset>
@@ -150,16 +156,18 @@ function UsuarioPasswordDialog({ usuario, onClose, onSaved }: DialogProps & { us
       void save(() => usuariosService.restablecerPassword(usuario.id, usuarioPasswordTemporal(form)),
         () => onSaved('Contraseña temporal asignada. El usuario deberá cambiarla al iniciar sesión.'))
     }}>
-      <p className="usuario-password-ayuda">El usuario deberá cambiar la contraseña temporal al iniciar sesión. Se cerrarán sus sesiones en Keycloak.</p>
+      <p className="usuario-password-ayuda">El usuario deberá cambiar la contraseña temporal al iniciar sesión.</p>
       <fieldset disabled={busy}>
         <legend className="sr-only">Nueva contraseña temporal</legend>
         <div className="business-fields">
           <label className="business-field-wide">Contraseña temporal *
-            <input name="password" type="password" minLength={8} maxLength={128} required autoComplete="new-password" autoFocus />
+            <input name="password" type="password" minLength={8} maxLength={128} required autoComplete="new-password" autoFocus
+              onInput={event => actualizarAvisoPassword(event.currentTarget)} onInvalid={event => actualizarAvisoPassword(event.currentTarget)} />
             <span className="business-help">Entre 8 y 128 caracteres.</span>
           </label>
           <label className="business-field-wide">Confirmar contraseña *
-            <input name="confirmacion" type="password" minLength={8} maxLength={128} required autoComplete="new-password" />
+            <input name="confirmacion" type="password" minLength={8} maxLength={128} required autoComplete="new-password"
+              onInput={event => actualizarAvisoPassword(event.currentTarget)} onInvalid={event => actualizarAvisoPassword(event.currentTarget)} />
           </label>
         </div>
       </fieldset>
