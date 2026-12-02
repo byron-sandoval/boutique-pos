@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Check, X } from 'lucide-react'
+import { Check, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { RecordDialog } from '@/features/empresa/RecordDialog'
 import { useSave } from '@/features/empresa/hooks'
-import { coloresVariante } from './colores-variantes'
+import { abreviaturaColorVariante, coloresVariante, tonoVariante } from './colores-variantes'
 import { guardarLoteVariantes } from './data'
 import type { ProductoReferencia } from './data'
 
@@ -51,7 +51,7 @@ export function VarianteLoteDialog({ productos, productoInicial, onClose, onSave
       return
     }
     const combinaciones = listaTallas.flatMap(talla => listaColores.map(color => {
-      const sufijo = [talla, color].filter(Boolean).join('-').toLocaleUpperCase('es-NI').replace(/\s+/g, '-')
+      const sufijo = [talla, abreviaturaColorVariante(color)].filter(Boolean).join('-').toLocaleUpperCase('es-NI').replace(/\s+/g, '-')
       const sku = `${producto.codigo}-${sufijo}`
       return { talla, color, sku: sku.length <= 50 ? sku : '' }
     }))
@@ -89,7 +89,7 @@ export function VarianteLoteDialog({ productos, productoInicial, onClose, onSave
           </div>
         </div>
         <div className="business-fields">
-          <label>Tallas <input value={tallas} onChange={event => setTallas(event.currentTarget.value)} placeholder="S, M, L" /></label>
+          <label>Tallas <input value={tallas} onChange={event => setTallas(event.currentTarget.value)} placeholder="S, M, L, 38, 40, 50 ml, 100 ml" /></label>
         </div>
         <p className="business-help">Separa las tallas con comas. Puedes dejarlas en blanco.</p>
       </fieldset>
@@ -109,27 +109,37 @@ export function VarianteLoteDialog({ productos, productoInicial, onClose, onSave
       }))
       void save(() => guardarLoteVariantes(producto.id, variantes), guardadas => onSaved(producto.id, guardadas.length))
     }}>
-      <fieldset disabled={busy}>
+      <fieldset className="variante-lote-revision" disabled={busy}>
         <legend>Combinaciones a registrar <span className="ml-1 text-muted-foreground">· {filas.length}</span></legend>
         {filas.length === 0 ? <p>Vuelve al paso anterior para generar combinaciones.</p> :
-          <ul aria-label="Combinaciones del lote" className="divide-y divide-border">
+          <div>
+          <div className="variante-lote-encabezado" aria-hidden="true">
+            <span>Color / Talla</span><span>SKU</span><span>Código de barras</span><span />
+          </div>
+          <ul aria-label="Combinaciones del lote" className="variante-lote-filas">
             {filas.map(fila => {
               const etiqueta = [fila.color, fila.talla].filter(Boolean).join(' / ')
-              return <li key={fila.id} className="grid gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_repeat(2,minmax(0,1.4fr))] sm:items-end">
-                <div className="flex min-w-0 items-center justify-between gap-2 sm:self-end">
-                  <span className="text-sm font-semibold wrap-anywhere">{etiqueta}</span>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Quitar ${etiqueta}`}
-                    onClick={() => setFilas(filas.filter(item => item.id !== fila.id))}><X size={14} aria-hidden="true" /></Button>
+              const tono = tonoVariante(fila.color)
+              return <li key={fila.id} className="variante-lote-fila">
+                <div className="variante-lote-identidad">
+                  {fila.color && <span className="variante-lote-color">
+                    {tono && <span className="variante-color-muestra" style={{ backgroundColor: tono }} aria-hidden="true" />}
+                    {fila.color}
+                  </span>}
+                  {fila.talla && <span className="variante-lote-talla">Talla {fila.talla}</span>}
                 </div>
-                <label className="grid gap-1.5 text-xs font-medium">SKU
+                <label className="variante-lote-campo"><span className="sm:sr-only">SKU</span>
                   <input name={`sku-${fila.id}`} aria-label={`SKU de ${etiqueta}`} required pattern={String.raw`.*\S.*`} maxLength={50} defaultValue={fila.sku} />
                 </label>
-                <label className="grid gap-1.5 text-xs font-medium">Código de barras
-                  <input name={`barras-${fila.id}`} aria-label={`Código de barras de ${etiqueta}`} maxLength={50} />
+                <label className="variante-lote-campo"><span className="sm:sr-only">Código de barras</span>
+                  <input name={`barras-${fila.id}`} aria-label={`Código de barras de ${etiqueta}`} placeholder="Opcional" maxLength={50} />
                 </label>
+                <Button type="button" variant="ghost" size="icon-sm" className="variante-lote-quitar" aria-label={`Quitar ${etiqueta}`}
+                  onClick={() => setFilas(filas.filter(item => item.id !== fila.id))}><Trash2 size={16} aria-hidden="true" /></Button>
               </li>
             })}
-          </ul>}
+          </ul>
+          </div>}
       </fieldset>
       {error && <p className="notice error" role="alert">{error}</p>}
       <div className="business-form-actions">
