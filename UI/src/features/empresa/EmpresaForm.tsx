@@ -54,7 +54,7 @@ export function EmpresaForm({ empresa, focusLogo = false, onClose, onSaved }: {
     setLogoPreview(URL.createObjectURL(file))
   }
 
-  return <RecordDialog title={empresa ? 'Editar empresa' : 'Registrar empresa'} description="Configura los datos del negocio. Los campos con * son obligatorios." className="empresa-form-dialog" busy={busy} onClose={onClose}>
+  return <RecordDialog title={empresa ? 'Editar empresa' : 'Registrar empresa'} description="Configura los datos del negocio. Los campos con * son obligatorios." className="empresa-form-dialog config-form-dialog" busy={busy} onClose={onClose}>
     <form className="business-form" onSubmit={event => {
       event.preventDefault()
       const form = new FormData(event.currentTarget)

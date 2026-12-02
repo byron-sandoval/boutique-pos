@@ -1,6 +1,7 @@
 package com.boutique.backend.usuario.controller;
 
 import com.boutique.backend.shared.exception.ServicioExternoException;
+import com.boutique.backend.shared.exception.ConflictoException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -12,6 +13,11 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 
 @RestControllerAdvice(assignableTypes = UsuarioController.class)
 public class UsuarioErrorHandler {
+
+    @ExceptionHandler(ConflictoException.class)
+    public ProblemDetail conflicto(ConflictoException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    }
 
     // Evita incluir valores rechazados de contrasenas en respuestas y logs del resolver.
     @ExceptionHandler({MethodArgumentNotValidException.class, HandlerMethodValidationException.class,

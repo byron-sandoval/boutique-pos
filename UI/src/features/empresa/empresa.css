@@ -200,7 +200,7 @@
 .business-dialog :disabled { opacity: .65; }
 .business-help { color: var(--panel-text-muted); font-size: 11px; font-weight: 400; line-height: 1.5; }
 .business-logo-preview { width: 140px; height: 88px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; object-fit: contain; }
-.business-dialog.empresa-form-dialog { width: min(640px, calc(100vw - 24px)); }
+.business-dialog.empresa-form-dialog { width: min(580px, calc(100vw - 24px)); }
 .empresa-form-dialog .business-dialog-heading { padding-block: 12px 10px; }
 .empresa-form-dialog .business-dialog-heading p { margin-top: 4px; }
 .empresa-form-dialog .business-form { padding-bottom: 12px; }
@@ -211,6 +211,23 @@
 .business-dialog.empresa-form-dialog :is(input:not([type='checkbox']), select, textarea) { padding-block: 6px; }
 .business-dialog.empresa-form-dialog textarea { min-height: 44px; }
 .empresa-form-dialog .business-form-actions { padding-top: 10px; }
+.business-dialog.sucursal-form-dialog { width: min(520px, calc(100vw - 24px)); }
+.business-dialog.moneda-form-dialog { width: min(480px, calc(100vw - 24px)); }
+.business-dialog.unidad-form-dialog { width: min(480px, calc(100vw - 24px)); }
+.business-dialog.serie-form-dialog { width: min(520px, calc(100vw - 24px)); }
+.business-dialog.proveedor-form-dialog { width: min(520px, calc(100vw - 24px)); }
+.config-form-dialog .business-dialog-heading { padding: 12px 16px 8px; gap: 12px; }
+.config-form-dialog .business-dialog-heading h2 { font-size: 17px; }
+.config-form-dialog .business-dialog-heading p { margin-top: 4px; line-height: 1.4; }
+.config-form-dialog .business-form { padding: 0 16px 12px; }
+.config-form-dialog .business-form fieldset { margin-block: 10px; }
+.config-form-dialog .business-form legend { margin-bottom: 6px; }
+.config-form-dialog .business-fields { gap: 8px 12px; }
+.config-form-dialog .business-fields label { gap: 4px; }
+.business-dialog.config-form-dialog :is(input:not([type='checkbox']), select, textarea) { padding: 6px 10px; }
+.business-dialog.config-form-dialog textarea { min-height: 44px; }
+.business-dialog.sucursal-form-dialog textarea { height: 56px; }
+.config-form-dialog .business-form-actions { padding-top: 10px; gap: 8px; }
 .empresa-logo-campo { display: grid; gap: 6px; min-width: 0; }
 .empresa-logo-campo > span { font-size: 12px; font-weight: 500; }
 .empresa-logo-upload { display: grid; gap: 10px; }
@@ -233,20 +250,21 @@
 .business-form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding-top: 18px; border-top: 1px solid var(--border); }
 .business-state-body { padding: 22px 24px; font-size: 13px; line-height: 1.8; }
 .business-state-body > p { margin-bottom: 22px; }
+.business-dialog.config-state-dialog { width: min(440px, calc(100vw - 24px)); }
+.config-state-dialog .business-dialog-heading { padding: 12px 16px 8px; gap: 12px; }
+.config-state-dialog .business-dialog-heading h2 { font-size: 17px; }
+.config-state-dialog .business-dialog-heading p { margin-top: 4px; }
+.config-state-dialog .business-state-body { padding: 12px 16px; line-height: 1.5; }
+.config-state-dialog .business-state-body > p { margin-bottom: 12px; }
+.config-state-dialog .business-form-actions { padding-top: 10px; gap: 8px; }
 .dark .business-success { background: #20392c; color: #b0dec2; border-color: #355742; }
 .dark .business-dialog { color-scheme: dark; }
-.dark :is(.business-page, .business-dialog) {
-  --primary: #e0a6cf;
-  --primary-foreground: #271924;
-  --ring: #e0a6cf;
-  --input: #795c73;
-}
 .dark .business-fiscal-card { --business-tone: #a6dec2; }
 .dark :is(.business-detail-card, .business-table-card) :is(.business-symbol, .business-details dt > span) {
   background: color-mix(in srgb, var(--business-tone) 22%, var(--card));
 }
 .dark .business-detail-card:first-child:not(.business-fiscal-card) .business-symbol { background: var(--primary); }
-.dark .business-page-heading [data-slot="button"] > svg { color: var(--primary); }
+.dark .business-page-heading [data-slot="button"] > svg { color: inherit; }
 .dark .business-table-actions {
   --table-action-view: #60a5fa;
   --table-action-edit: #bc79ff;

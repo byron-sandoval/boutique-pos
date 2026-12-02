@@ -1,6 +1,7 @@
 package com.boutique.backend.cliente.service;
 
 import java.util.Optional;
+import java.util.List;
 
 import com.boutique.backend.cliente.dto.ClienteRequest;
 import com.boutique.backend.cliente.entity.Cliente;
@@ -19,6 +20,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.repository.query.parser.PartTree;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -42,6 +46,32 @@ class ClienteServiceTest {
     @BeforeEach
     void setUp() {
         service = new ClienteService(repository, new ClienteMapper());
+    }
+
+    @Test
+    void buscaTextoNormalizadoConPaginacionYOrdenSolicitados() {
+        var pageable = PageRequest.of(1, 12, Sort.by(Sort.Order.desc("activo"), Sort.Order.desc("id")));
+        when(repository.findByNombreContainingIgnoreCaseOrCedulaContainingIgnoreCaseOrTelefonoContainingIgnoreCase(
+            "CED-1", "CED-1", "CED-1", pageable))
+            .thenReturn(new PageImpl<>(List.of(cliente()), pageable, 13));
+
+        var resultado = service.listar("  CED-1  ", pageable);
+
+        assertEquals("Original", resultado.getContent().getFirst().nombre());
+        assertEquals(1, resultado.getNumber());
+        assertEquals(13, resultado.getTotalElements());
+        verify(repository, never()).findAll(any(org.springframework.data.domain.Pageable.class));
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void unaBusquedaVaciaConservaElListadoCompleto(String texto) {
+        var pageable = PageRequest.of(0, 12);
+        when(repository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(cliente())));
+
+        assertEquals(1, service.listar(texto, pageable).getNumberOfElements());
+        verify(repository).findAll(pageable);
     }
 
     @ParameterizedTest
@@ -156,7 +186,8 @@ class ClienteServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"existsByCedula", "existsByCedulaAndIdNot", "existsByPasaporte", "existsByPasaporteAndIdNot"})
+    @ValueSource(strings = {"existsByCedula", "existsByCedulaAndIdNot", "existsByPasaporte", "existsByPasaporteAndIdNot",
+        "findByNombreContainingIgnoreCaseOrCedulaContainingIgnoreCaseOrTelefonoContainingIgnoreCase"})
     void consultasDerivadasUsanPropiedadesExistentes(String metodo) {
         assertDoesNotThrow(() -> new PartTree(metodo, Cliente.class));
     }

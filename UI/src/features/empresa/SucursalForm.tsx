@@ -10,7 +10,7 @@ type Props = { sucursal: Sucursal | null; empresa: Empresa; onClose: () => void;
 
 export function SucursalForm({ sucursal, empresa, onClose, onSaved }: Props) {
   const { busy, error, save } = useSave()
-  return <RecordDialog title={sucursal ? 'Editar sucursal' : 'Nueva sucursal'} description={`Sucursal de ${empresa.nombre}. Los campos con * son obligatorios.`} busy={busy} onClose={onClose}>
+  return <RecordDialog title={sucursal ? 'Editar sucursal' : 'Nueva sucursal'} description={`Sucursal de ${empresa.nombre}. Los campos con * son obligatorios.`} className="sucursal-form-dialog config-form-dialog" busy={busy} onClose={onClose}>
     <form className="business-form" onSubmit={event => {
       event.preventDefault()
       const form = new FormData(event.currentTarget)

@@ -3,6 +3,7 @@
   "enabled": true,
   "displayName": "Boutique POS",
   "registrationAllowed": false,
+  "passwordPolicy": "length(8)",
   "roles": {
     "realm": [
       { "name": "ADMIN", "description": "Administrador del POS" },

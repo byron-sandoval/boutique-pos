@@ -116,6 +116,7 @@ export function RegistrarCompraPage() {
         {proveedores.result.status === 'ready' && !proveedoresActivos.length &&
           <p className="notice" role="status">Necesitas un proveedor activo para registrar la compra.</p>}
         <fieldset disabled={busy} className="business-fields compra-datos">
+           <legend className="sr-only">Datos de la compra</legend>
           <label>Sucursal<input value={sucursalActual?.nombre ?? (sucursal.result.status === 'loading' ? 'Cargando…' : '')} readOnly /></label>
           <label>Proveedor<select name="proveedorId" required value={proveedorId} disabled={!proveedoresActivos.length}
             onChange={event => {
@@ -138,6 +139,7 @@ export function RegistrarCompraPage() {
         {productos.result.status === 'ready' && !productosActivos.length && <p className="notice">Registra un producto y su variante desde Productos para poder comprarlo.</p>}
         {producto && variantes.result.status === 'error' && <ErrorCarga mensaje={variantes.result.message} etiqueta="Reintentar variantes" onRetry={variantes.reload} />}
         <fieldset disabled={busy || !productosActivos.length} className="business-fields compra-selector">
+          <legend className="sr-only">Seleccionar producto y variante</legend>
           <label>Producto<select value={productoId} onChange={event => { setProductoId(event.currentTarget.value); setVarianteId('') }}>
             <option value="">Selecciona un producto</option>
             {productosActivos.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}

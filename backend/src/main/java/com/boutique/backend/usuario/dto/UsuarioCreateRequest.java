@@ -13,7 +13,7 @@ public record UsuarioCreateRequest(
     @NotBlank @Size(max = 50) String nombre,
     @Size(max = 50) String apellido,
     @Size(max = 20) String telefono,
-    @Email @Size(max = 254) String email,
+    @NotBlank @Email @Size(max = 254) String email,
     @NotBlank @Size(max = 50) String username,
     @NotNull RolUsuario rol,
     @NotNull Boolean activo,

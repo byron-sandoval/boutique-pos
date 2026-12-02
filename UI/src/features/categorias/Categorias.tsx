@@ -69,7 +69,7 @@ export function Categorias({ puedeEditar }: { puedeEditar: boolean }) {
           {result.data.content.map(category => <Card className="business-detail-card business-fiscal-card flex min-h-40 flex-col p-5!" key={category.id}>
             <div className="business-section-heading">
               <span className="business-symbol"><Layers3 size={20} aria-hidden="true" /></span>
-              <h3 className="text-sm font-semibold wrap-anywhere">{category.nombre}</h3>
+              <h2 className="text-sm font-semibold wrap-anywhere">{category.nombre}</h2>
             </div>
             <dl className="business-details">
               <div>
@@ -153,7 +153,7 @@ function CategoriaForm({ categoria, onClose, onSaved }: DialogActions & { catego
 function CategoriaEstadoDialog({ categoria, onClose, onSaved }: DialogActions & { categoria: Categoria }) {
   const { busy, error, save } = useSave()
   const titulo = categoria.activo ? 'Desactivar categoría' : 'Activar categoría'
-  return <RecordDialog title={titulo} description={categoria.nombre} busy={busy} onClose={onClose}>
+  return <RecordDialog title={titulo} description={categoria.nombre} className="config-state-dialog" busy={busy} onClose={onClose}>
     <div className="business-state-body">
       <p>La categoría quedará marcada como {categoria.activo ? 'inactiva' : 'activa'} en el catálogo.</p>
       {error && <p className="notice error" role="alert">{error}</p>}

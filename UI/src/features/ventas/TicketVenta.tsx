@@ -25,6 +25,7 @@ export function TicketVenta({ venta, emisor, cliente, productos }: DatosTicket) 
       <p className="ticket-venta-factura"><strong>Factura</strong><span>{venta.numeroFactura}</span></p>
       <p>{fecha.format(new Date(venta.fecha))}</p>
       <p>Cliente: {cliente}</p>
+      <p>Personal: {venta.registradoPor?.trim() || '—'}</p>
     </div>
     <table className="ticket-venta-productos">
       <thead><tr><th scope="col">Producto</th><th scope="col">Importe</th></tr></thead>

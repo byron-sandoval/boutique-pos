@@ -9,6 +9,23 @@ export const coloresVariante = [
   ['Azul marino', '#233451'], ['Turquesa', '#26b5b0'], ['Verde oliva', '#798341'], ['Verde menta', '#8fd0b0'],
 ] as const
 
+const abreviaturasColor: Record<(typeof coloresVariante)[number][0], string> = {
+  Blanco: 'BLA', Negro: 'NEG', Gris: 'GRI', Beige: 'BEI',
+  Rojo: 'ROJ', Rosa: 'ROS', Amarillo: 'AMA', Verde: 'VER',
+  Azul: 'AZU', Morado: 'MOR', Café: 'CAF', Dorado: 'DOR',
+  Plateado: 'PLA', Crema: 'CRE', Marfil: 'MAR', Nude: 'NUD',
+  Camel: 'CAM', Chocolate: 'CHO', 'Gris oscuro': 'GOS',
+  Naranja: 'NAR', Coral: 'COR', Salmón: 'SAL', Fucsia: 'FUC',
+  Vino: 'VIN', Lila: 'LIL', Lavanda: 'LAV', Celeste: 'CEL',
+  'Azul marino': 'AZM', Turquesa: 'TUR', 'Verde oliva': 'VOL', 'Verde menta': 'VME',
+}
+
+export function abreviaturaColorVariante(color: string | null) {
+  if (!color) return null
+  const coincidencia = coloresVariante.find(([nombre]) => nombre.localeCompare(color.trim(), 'es-NI', { sensitivity: 'base' }) === 0)
+  return coincidencia ? abreviaturasColor[coincidencia[0]] : color.trim()
+}
+
 export function tonoVariante(color: string | null) {
   if (!color) return undefined
   return coloresVariante.find(([nombre]) => nombre.localeCompare(color.trim(), 'es-NI', { sensitivity: 'base' }) === 0)?.[1]

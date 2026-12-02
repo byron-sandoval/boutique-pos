@@ -1,14 +1,18 @@
 package com.boutique.backend.usuario.service;
 
 import java.util.Optional;
+import java.util.List;
+import java.util.Map;
 
 import com.boutique.backend.empresa.entity.Sucursal;
 import com.boutique.backend.empresa.repository.SucursalRepository;
 import com.boutique.backend.shared.exception.ConflictoException;
 import com.boutique.backend.shared.exception.ServicioExternoException;
+import com.boutique.backend.shared.exception.RecursoNoEncontradoException;
 import com.boutique.backend.usuario.dto.RolUsuario;
 import com.boutique.backend.usuario.dto.UsuarioCreateRequest;
 import com.boutique.backend.usuario.dto.UsuarioUpdateRequest;
+import com.boutique.backend.usuario.dto.UsuarioPasswordTemporalRequest;
 import com.boutique.backend.usuario.entity.Usuario;
 import com.boutique.backend.usuario.keycloak.KeycloakAdminClient;
 import com.boutique.backend.usuario.mapper.UsuarioMapper;
@@ -51,6 +55,17 @@ class UsuarioServiceTest {
     void setUp() {
         service = new UsuarioService(usuarios, sucursales, new UsuarioMapper(), keycloak);
         TransactionSynchronizationManager.initSynchronization();
+    }
+
+    @Test
+    void consultaRolesSoloDeUsuariosLocalesSinCambiarSusDatos() {
+        var usuario = usuario();
+        when(usuarios.findAllById(List.of(5L, 99L))).thenReturn(List.of(usuario));
+        when(keycloak.consultarRolesPos(List.of("kc-1"))).thenReturn(Map.of("kc-1", List.of(RolUsuario.CAJERO)));
+
+        assertEquals(Map.of(5L, List.of(RolUsuario.CAJERO)), service.consultarRoles(List.of(5L, 99L)));
+        verify(usuarios, never()).saveAndFlush(any(Usuario.class));
+        verify(keycloak, never()).asignarRolInicial(anyString(), anyString());
     }
 
     @AfterEach
@@ -152,7 +167,7 @@ class UsuarioServiceTest {
         when(usuarios.saveAndFlush(usuario)).thenReturn(usuario);
 
         var response = service.actualizar(5L,
-            new UsuarioUpdateRequest(1L, "CED-1", "Nuevo nombre", null, null, null));
+            new UsuarioUpdateRequest(1L, "CED-1", "Nuevo nombre", null, null, "operador@example.com"));
 
         assertEquals("operador", response.username());
         assertEquals("kc-1", response.keycloakId());
@@ -201,6 +216,55 @@ class UsuarioServiceTest {
         when(keycloak.crearDeshabilitado(any(UsuarioCreateRequest.class))).thenReturn("kc-created");
     }
 
+    @Test
+    void restablecerUsaElIdVinculadoSinModificarPerfilEstadoNiBaseDeDatos() {
+        Usuario usuario = usuario();
+        usuario.setActivo(false);
+        when(usuarios.findById(5L)).thenReturn(Optional.of(usuario));
+
+        service.restablecerPasswordTemporal(5L, new UsuarioPasswordTemporalRequest(" Temporal-prueba-123 "));
+
+        verify(keycloak).restablecerPasswordTemporal("kc-1", " Temporal-prueba-123 ");
+        verify(usuarios, never()).saveAndFlush(any(Usuario.class));
+        verifyNoInteractions(sucursales);
+        assertFalse(usuario.getActivo());
+        assertEquals("operador", usuario.getUsername());
+        assertEquals("kc-1", usuario.getKeycloakId());
+        assertEquals(0, TransactionSynchronizationManager.getSynchronizations().size());
+    }
+
+    @Test
+    void noRestableceUnaCuentaInexistente() {
+        when(usuarios.findById(99L)).thenReturn(Optional.empty());
+        assertThrows(RecursoNoEncontradoException.class,
+            () -> service.restablecerPasswordTemporal(99L, new UsuarioPasswordTemporalRequest("Temporal-prueba-123")));
+        verifyNoInteractions(keycloak);
+    }
+
+    @Test
+    void impideRestablecerLaPropiaCuenta() {
+        when(usuarios.findById(5L)).thenReturn(Optional.of(usuario()));
+        Jwt jwt = Jwt.withTokenValue("test").header("alg", "RS256").subject("kc-1").build();
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
+
+        assertThrows(ConflictoException.class,
+            () -> service.restablecerPasswordTemporal(5L, new UsuarioPasswordTemporalRequest("Temporal-prueba-123")));
+        verifyNoInteractions(keycloak);
+        verify(usuarios, never()).saveAndFlush(any(Usuario.class));
+    }
+
+    @Test
+    void falloDeKeycloakNoEsUnRestablecimientoConfirmadoNiModificaAlUsuario() {
+        when(usuarios.findById(5L)).thenReturn(Optional.of(usuario()));
+        doThrow(new ServicioExternoException("Sin conexion"))
+            .when(keycloak).restablecerPasswordTemporal("kc-1", "Temporal-prueba-123");
+
+        assertThrows(ServicioExternoException.class,
+            () -> service.restablecerPasswordTemporal(5L, new UsuarioPasswordTemporalRequest("Temporal-prueba-123")));
+        verify(usuarios, never()).saveAndFlush(any(Usuario.class));
+        assertFalse(new UsuarioPasswordTemporalRequest("Temporal-prueba-123").toString().contains("Temporal-prueba-123"));
+    }
+
     private void commit() {
         var callbacks = TransactionSynchronizationManager.getSynchronizations();
         try {
@@ -233,7 +297,7 @@ class UsuarioServiceTest {
     }
 
     private UsuarioCreateRequest request() {
-        return new UsuarioCreateRequest(1L, "CED-1", "Operador", null, null, null,
+        return new UsuarioCreateRequest(1L, "CED-1", "Operador", null, null, "operador@example.com",
             "operador", RolUsuario.CAJERO, true, "Temporal-prueba-123");
     }
 }

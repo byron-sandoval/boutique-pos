@@ -1,14 +1,23 @@
 package com.boutique.backend.usuario.controller;
 
+import java.util.List;
+import java.util.Map;
+
 import com.boutique.backend.shared.exception.RecursoNoEncontradoException;
 import com.boutique.backend.shared.exception.ServicioExternoException;
+import com.boutique.backend.shared.exception.ConflictoException;
 import com.boutique.backend.usuario.dto.UsuarioCreateRequest;
 import com.boutique.backend.usuario.dto.UsuarioResponse;
+import com.boutique.backend.usuario.dto.UsuarioPasswordTemporalRequest;
+import com.boutique.backend.usuario.dto.RolUsuario;
 import com.boutique.backend.usuario.service.UsuarioService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
@@ -27,6 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -104,6 +114,17 @@ class UsuarioControllerTest {
     }
 
     @Test
+    void informaElMotivoCuandoSeIntentaDesactivarLaPropiaCuenta() throws Exception {
+        when(service.cambiarEstado(5L, false))
+            .thenThrow(new ConflictoException("No puedes desactivar tu propia cuenta desde esta operacion."));
+
+        mvc.perform(patch("/api/usuarios/5/estado").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"activo\":false}"))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.detail").value("No puedes desactivar tu propia cuenta desde esta operacion."));
+    }
+
+    @Test
     void usuarioInexistenteSeInformaComo404() throws Exception {
         when(service.obtenerPorId(99L)).thenThrow(new RecursoNoEncontradoException("No existe el usuario."));
 
@@ -130,8 +151,63 @@ class UsuarioControllerTest {
     private String body(String rol, String password) {
         return """
             {"sucursalId":1,"cedula":"CED-1","nombre":"Operador","username":"operador",
-             "rol":"%s","activo":true,"password":"%s"}
+             "email":"operador@example.com","rol":"%s","activo":true,"password":"%s"}
             """.formatted(rol, password);
+    }
+
+    @Test
+    void restablecerDevuelve204SinExponerLaContrasena() throws Exception {
+        mvc.perform(post("/api/usuarios/5/password-temporal").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"password\":\"Temporal-prueba-123\"}"))
+            .andExpect(status().isNoContent())
+            .andExpect(content().string(""));
+        verify(service).restablecerPasswordTemporal(5L, new UsuarioPasswordTemporalRequest("Temporal-prueba-123"));
+    }
+
+    @Test
+    void restablecerRechazaContrasenasInvalidasSinExponerlas() throws Exception {
+        for (String password : List.of("", "        ", "corta", "x".repeat(129))) {
+            mvc.perform(post("/api/usuarios/5/password-temporal").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"password\":\"" + password + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(not(containsString("\"password\""))));
+        }
+        mvc.perform(post("/api/usuarios/5/password-temporal").contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   ", "correo-invalido"})
+    void exigeCorreoValidoAlCrearYEditar(String email) throws Exception {
+        String campo = email == null ? "" : "\"email\":\"" + email + "\",";
+        String alta = body("CAJERO", "Temporal-prueba-123")
+            .replace("\"email\":\"operador@example.com\",", campo);
+        String perfil = "{" + campo + "\"sucursalId\":1,\"cedula\":\"CED-1\",\"nombre\":\"Operador\"}";
+
+        mvc.perform(post("/api/usuarios").contentType(MediaType.APPLICATION_JSON).content(alta))
+            .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/usuarios/5").contentType(MediaType.APPLICATION_JSON).content(perfil))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void devuelveRolesDeLosUsuariosSolicitados() throws Exception {
+        when(service.consultarRoles(List.of(5L, 8L))).thenReturn(Map.of(5L, List.of(RolUsuario.ADMIN), 8L, List.of(RolUsuario.CAJERO)));
+
+        mvc.perform(get("/api/usuarios/roles").param("ids", "5,8"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$['5'][0]").value("ADMIN"))
+            .andExpect(jsonPath("$['8'][0]").value("CAJERO"));
+    }
+
+    @Test
+    void limitaLaConsultaDeRolesAlTamanoDeUnaPagina() throws Exception {
+        mvc.perform(get("/api/usuarios/roles").param("ids", "1,2,3,4,5,6,7,8,9,10,11,12,13"))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
     }
 
     private UsuarioResponse response(boolean activo) {

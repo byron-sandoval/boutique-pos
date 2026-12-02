@@ -19,12 +19,17 @@ Despues selecciona el realm `boutique` en la consola de Keycloak y entra en
 **Realm settings > Themes > Login theme**, elige **boutique** y guarda.
 Crear los archivos no activa el tema en un realm que ya existe.
 
-El tema incluye una composicion de dos columnas y un fondo fotografico generado
-en `resources/img/boutique-login.png`, servido localmente por Keycloak.
-El movimiento suave del fondo es automatico y respeta la preferencia de movimiento reducido.
+El tema incluye una composicion minimalista de dos columnas en tonos ciruela,
+con curvas decorativas SVG y sin cargar fotografias de fondo.
 En pantallas pequenas se muestra el formulario. Los formularios de acceso,
 recuperacion y acciones requeridas siguen siendo los originales de Keycloak.
 No se habilita el registro publico ni se cambia la configuracion del correo.
+
+El realm de importacion exige contrasenas de al menos 8 caracteres (`length(8)`).
+Para un realm ya creado, configura **Authentication > Policies > Password policy > Minimum Length: 8**;
+editar el JSON de importacion no actualiza un realm existente.
+El formulario de cambio de contrasena muestra la indicacion y valida tambien en el navegador;
+la politica del servidor es la que impide guardar una contrasena mas corta incluso sin JavaScript.
 
 ## Antes de iniciar
 

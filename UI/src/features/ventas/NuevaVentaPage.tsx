@@ -170,11 +170,11 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
   return <div className="venta-layout">
     <section aria-label="Catálogo de venta" className="venta-catalogo">
       <div className="venta-filtros">
-        <label className="venta-busqueda">
+        <div className="venta-busqueda">
           <Search size={18} aria-hidden="true" />
           <input aria-label="Buscar producto" placeholder="Buscar por nombre, SKU o código de barras…"
             value={busqueda} onChange={event => setBusqueda(event.target.value)} />
-        </label>
+        </div>
         <select aria-label="Categoría" value={categoria} onChange={event => setCategoria(event.target.value)}>
           <option value="">Todas las categorías</option>
           {punto.categorias.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}

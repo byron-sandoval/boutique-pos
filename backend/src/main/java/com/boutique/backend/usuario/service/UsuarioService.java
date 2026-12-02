@@ -1,5 +1,9 @@
 package com.boutique.backend.usuario.service;
 
+import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
+
 import com.boutique.backend.empresa.entity.Sucursal;
 import com.boutique.backend.empresa.repository.SucursalRepository;
 import com.boutique.backend.shared.exception.ConflictoException;
@@ -8,6 +12,8 @@ import com.boutique.backend.shared.exception.ServicioExternoException;
 import com.boutique.backend.usuario.dto.UsuarioCreateRequest;
 import com.boutique.backend.usuario.dto.UsuarioResponse;
 import com.boutique.backend.usuario.dto.UsuarioUpdateRequest;
+import com.boutique.backend.usuario.dto.UsuarioPasswordTemporalRequest;
+import com.boutique.backend.usuario.dto.RolUsuario;
 import com.boutique.backend.usuario.entity.Usuario;
 import com.boutique.backend.usuario.keycloak.KeycloakAdminClient;
 import com.boutique.backend.usuario.mapper.UsuarioMapper;
@@ -15,6 +21,7 @@ import com.boutique.backend.usuario.repository.UsuarioRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
@@ -48,6 +55,15 @@ public class UsuarioService {
 
     public UsuarioResponse obtenerPorId(@NotNull @Positive Long id) {
         return usuarioMapper.toResponse(buscarUsuario(id));
+    }
+
+    public Map<Long, List<RolUsuario>> consultarRoles(@NotNull @Size(min = 1, max = 12) List<@NotNull @Positive Long> ids) {
+        List<Usuario> usuarios = usuarioRepository.findAllById(ids);
+        Map<String, List<RolUsuario>> asignados = keycloak.consultarRolesPos(
+            usuarios.stream().map(Usuario::getKeycloakId).toList());
+        Map<Long, List<RolUsuario>> resultado = new LinkedHashMap<>();
+        for (Usuario usuario : usuarios) resultado.put(usuario.getId(), asignados.get(usuario.getKeycloakId()));
+        return resultado;
     }
 
     @Transactional
@@ -101,6 +117,17 @@ public class UsuarioService {
         UsuarioResponse response = usuarioMapper.toResponse(guardar(usuario));
         despuesCommit(id, () -> keycloak.cambiarEstado(response.keycloakId(), activo));
         return response;
+    }
+
+    public void restablecerPasswordTemporal(@NotNull @Positive Long id,
+        @NotNull @Valid UsuarioPasswordTemporalRequest request) {
+        Usuario usuario = buscarUsuario(id);
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof Jwt jwt
+            && usuario.getKeycloakId().equals(jwt.getSubject())) {
+            throw new ConflictoException("No puedes restablecer tu propia contraseña desde esta opción.");
+        }
+        keycloak.restablecerPasswordTemporal(usuario.getKeycloakId(), request.password());
     }
 
     private Sucursal buscarSucursalActiva(Long id) {
