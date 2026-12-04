@@ -187,6 +187,7 @@ public class VentaService {
         }
 
         // El orden por variante es estable. Todos los cambios se revierten si cualquier paso falla.
+        stockService.contextoKardex("VENTA", usuario.getId());
         cantidades.forEach((varianteId, cantidad) -> stockService.retirar(varianteId, sucursal.getId(), cantidad));
         var numero = numeracionService.reservar(request.serieFacturaId(), sucursal.getId());
         cajaService.registrarVenta(caja, calculo.totalBase(), request.metodoPago());
@@ -215,6 +216,7 @@ public class VentaService {
         }
         try {
             Venta guardada = ventaRepository.saveAndFlush(venta);
+            stockService.documentarKardex(guardada.getId(), guardada.getNumeroFactura());
             List<DetalleVenta> detalles = calculo.lineas().stream().map(linea -> {
                 DetalleVenta detalle = new DetalleVenta();
                 detalle.setVenta(guardada);
