@@ -13,6 +13,8 @@ import com.boutique.backend.empresa.entity.Sucursal;
 import com.boutique.backend.empresa.service.EmpresaService;
 import com.boutique.backend.empresa.service.SucursalService;
 import com.boutique.backend.usuario.controller.UsuarioController;
+import com.boutique.backend.inventario.controller.KardexController;
+import com.boutique.backend.inventario.service.KardexService;
 import com.boutique.backend.usuario.dto.UsuarioResponse;
 import com.boutique.backend.usuario.entity.Usuario;
 import com.boutique.backend.usuario.repository.UsuarioRepository;
@@ -105,6 +107,17 @@ class SecurityConfigTest {
     @Test
     void usuariosRequierenAutenticacionBearer() throws Exception {
         mvc.perform(get("/api/usuarios")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void kardexSoloEsAccesibleAlAdministradorActivo() throws Exception {
+        mvc.perform(get("/api/inventarios/kardex")).andExpect(status().isUnauthorized());
+        when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(true,true)));
+        mvc.perform(get("/api/inventarios/kardex").header("Authorization","Bearer cajero-token"))
+            .andExpect(status().isForbidden());
+        verifyNoInteractions(context.getBean(KardexService.class));
+        mvc.perform(get("/api/inventarios/kardex").header("Authorization","Bearer admin-token"))
+            .andExpect(status().isOk());
     }
 
     @Test
@@ -422,6 +435,8 @@ class SecurityConfigTest {
         @Bean UsuarioAccessService access(UsuarioRepository repository) { return new UsuarioAccessService(repository); }
         @Bean UsuarioService usuarioService() { return mock(UsuarioService.class); }
         @Bean UsuarioController usuarioController(UsuarioService service) { return new UsuarioController(service); }
+        @Bean KardexService kardexService() { return mock(KardexService.class); }
+        @Bean KardexController kardexController(KardexService service) { return new KardexController(service); }
         @Bean EmpresaService empresaService() { return mock(EmpresaService.class); }
         @Bean SucursalService sucursalService() { return mock(SucursalService.class); }
         @Bean EmpresaController empresaController(EmpresaService service) { return new EmpresaController(service); }
