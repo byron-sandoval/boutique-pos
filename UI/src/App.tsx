@@ -17,6 +17,8 @@ import { ProductosPage } from './features/productos/ProductosPage'
 import { VariantesPage } from './features/productos/VariantesPage'
 import { UnidadesMedidaPage } from './features/productos/UnidadesMedidaPage'
 import { ProveedoresPage } from './features/proveedores/ProveedoresPage'
+import { ReportesPage } from './features/reportes/ReportesPage'
+import { KardexPage } from './features/reportes/KardexPage'
 import { NuevaVentaPage } from './features/ventas/NuevaVentaPage'
 import { HistorialVentasPage } from './features/ventas/HistorialVentasPage'
 import { empresaService } from './features/empresa/data'
@@ -81,6 +83,8 @@ function PanelAutenticado({ session }: { session: Session }) {
       : path === '/proveedores' ? <ProveedoresPage />
       : path === '/clientes' ? <ClientesPage puedeCambiarEstado={session.roles.includes('ADMIN')} />
       : path === '/usuarios' ? <UsuariosPage usuarioActualKeycloakId={session.keycloakId} />
+      : path === '/reportes' ? <ReportesPage />
+      : path === '/reportes/kardex' ? <KardexPage />
       : page.path === rutasInventario.todas ? <ExistenciasPage key={path}
         soloAlertas={path === rutasInventario.alertas} puedeEditar={session.roles.includes('ADMIN')} />
       : <ModulePlaceholder title={page.label} />}

@@ -4,13 +4,13 @@ import { findPanelPage, navigation, visibleNavigation } from '../src/routes/navi
 
 test('ADMIN conserva todos los módulos y submenús', () => {
   assert.equal(visibleNavigation(['ADMIN']).length, navigation.length)
-  for (const path of ['/usuarios', '/proveedores', '/ventas', '/ventas/nueva', '/compras', '/compras/nueva', '/configuracion/empresa']) {
+  for (const path of ['/usuarios', '/proveedores', '/reportes', '/ventas', '/ventas/nueva', '/compras', '/compras/nueva', '/configuracion/empresa']) {
     assert.ok(findPanelPage(path, ['ADMIN']))
   }
 })
 
 test('CAJERO no obtiene rutas administrativas aunque escriba su dirección', () => {
-  for (const path of ['/usuarios', '/proveedores', '/compras', '/compras/nueva', '/configuracion/empresa', '/configuracion/monedas']) {
+  for (const path of ['/usuarios', '/proveedores', '/reportes', '/compras', '/compras/nueva', '/configuracion/empresa', '/configuracion/monedas']) {
     assert.equal(findPanelPage(path, ['CAJERO']), undefined)
   }
   for (const path of ['/ventas', '/ventas/nueva', '/caja', '/productos/categorias', '/inventario', '/inventario/alertas', '/clientes']) {

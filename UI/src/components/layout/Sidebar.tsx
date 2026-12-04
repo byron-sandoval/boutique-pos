@@ -1,12 +1,12 @@
 import { PanelLink } from '@/routes/PanelLink'
 import { useId, useState } from 'react'
-import { Banknote, Boxes, ChevronDown, House, Menu, Package, Settings, ShoppingBag, ShoppingCart, Truck, UserRound, UsersRound } from 'lucide-react'
+import { Banknote, Boxes, ChartNoAxesCombined, ChevronDown, House, Menu, Package, Settings, ShoppingBag, ShoppingCart, Truck, UserRound, UsersRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { visibleNavigation } from '@/routes/navigation'
 import type { NavItem } from '@/routes/navigation'
 import { ThemeToggle } from './ThemeToggle'
 
-const icons = { inicio: House, ventas: ShoppingBag, caja: Banknote, productos: Package, compras: ShoppingCart, inventario: Boxes, clientes: UserRound, proveedores: Truck, usuarios: UsersRound, configuracion: Settings }
+const icons = { inicio: House, ventas: ShoppingBag, caja: Banknote, productos: Package, compras: ShoppingCart, inventario: Boxes, clientes: UserRound, proveedores: Truck, usuarios: UsersRound, reportes: ChartNoAxesCombined, configuracion: Settings }
 
 type SidebarProps = {
   nombreEmpresa: string
