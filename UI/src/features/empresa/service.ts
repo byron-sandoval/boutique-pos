@@ -5,7 +5,7 @@ type Request = <T>(path: string, options?: RequestInit) => Promise<T>
 export function createEmpresaService(request: Request) {
   return {
     nombre(signal?: AbortSignal) {
-      return request<{ nombre: string | null }>('empresas/nombre', { signal })
+      return request<{ nombre: string | null; logoUrl: string | null }>('empresas/nombre', { signal })
     },
     async empresa(signal?: AbortSignal): Promise<Empresa | null> {
       const result = await request<Page<Empresa>>('empresas?page=0&size=2&sort=id,asc', { signal })

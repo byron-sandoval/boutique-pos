@@ -33,8 +33,8 @@
 .dark .desktop-sidebar, .dark .topbar, .dark .mobile-sidebar-content { background: var(--card); border-color: var(--border); }
 .dark .sidebar-inner { scrollbar-color: #49404f transparent; }
 .dark .brand, .dark .page-heading h1, .dark .user-copy strong { color: #fafafa; }
-.dark .brand .brand-toggle { background: var(--primary); color: var(--primary-foreground); }
-.dark .brand .brand-toggle:hover { background: color-mix(in srgb, var(--primary) 85%, var(--card)); }
+.dark .brand .brand-toggle { background: transparent; color: var(--panel-text-secondary); }
+.dark .brand .brand-toggle:hover { background: var(--accent); color: var(--accent-foreground); }
 .dark .theme-toggle[aria-checked="true"] .theme-track { background: var(--primary); }
 .dark .nav-section-label, .dark .sidebar-footnote { color: #99999f; }
 .dark .nav-link, .dark .nav-children a, .dark .sidebar-inner .theme-toggle { color: #bcbcc2; }
