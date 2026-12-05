@@ -1,3 +1,37 @@
+.dashboard-page { min-width: 0; }
+.dashboard-page .surface-card {
+  border-radius: 14px;
+  box-shadow: 6px 6px 36px rgb(0 0 0 / 4%);
+}
+.dashboard-page .metrics-grid .metric-card {
+  min-height: 142px;
+  padding: 16px 16px 30px;
+  background: var(--card);
+  border-color: var(--border);
+}
+.dashboard-page .metric-heading { margin-bottom: 10px; padding-right: 52px; min-height: 20px; }
+.dashboard-page .metric-copy { min-width: 0; padding: 0; border: 0; }
+.dashboard-page .metric-copy h2 { color: var(--panel-text-secondary); font-size: 14px; font-weight: 600; line-height: 1.4; }
+.dashboard-page .metric-icon {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--metric-accent) 14%, var(--card));
+  color: var(--metric-accent);
+}
+.dashboard-page .metric-icon svg { width: 25px; height: 25px; }
+.dashboard-page .metric-value { display: block; font-size: clamp(20px, 1.8vw, 28px); letter-spacing: -.5px; white-space: normal; overflow-wrap: anywhere; }
+.dashboard-page .metric-description { margin-top: 7px; color: var(--panel-text-secondary); font-size: 12px; line-height: 1.5; }
+.dashboard-page .metric-stock-link { position: absolute; bottom: 12px; left: 16px; margin: 0; }
+.dashboard-page .card-heading { padding: 20px 20px 0; }
+.dashboard-page .card-heading h2 { font-size: 15px; font-weight: 650; }
+.dark .dashboard-page .surface-card { box-shadow: none; }
+.dark .dashboard-page .metrics-grid .surface-card.metric-card { background: var(--card); border-color: var(--border); }
+.dark .dashboard-page .metric-icon { color: color-mix(in srgb, var(--metric-accent) 55%, white); }
+
 .dashboard-empty, .dashboard-estado { padding: 12px 18px; color: var(--panel-text-secondary); font-size: 13px; }
 .dashboard-estado button { margin-top: 8px; }
 .metric-card .metric-trend { right: 12px; bottom: 9px; max-width: 76px; opacity: .55; }
@@ -46,4 +80,17 @@
   .category-card .donut-layout { gap: 12px; padding-inline: 12px; }
   .category-card .category-donut { width: 124px; height: 124px; }
   .category-card .category-donut > div { width: 72px; height: 72px; }
+}
+
+@media (max-width: 540px) {
+  .dashboard-page .metrics-grid .metric-card { min-height: 146px; padding: 14px 12px 30px; }
+  .dashboard-page .metric-heading { padding-right: 34px; margin-bottom: 10px; }
+  .dashboard-page .metric-copy h2 { font-size: 12px; }
+  .dashboard-page .metric-icon { top: 12px; right: 10px; width: 30px; height: 30px; border-radius: 10px; }
+  .dashboard-page .metric-icon svg { width: 18px; height: 18px; }
+  .dashboard-page .metric-value { font-size: clamp(17px, 4.5vw, 23px); }
+  .dashboard-page .metric-description { font-size: 11px; }
+  .dashboard-page .metric-stock-link { left: 12px; }
+  .dashboard-page .card-heading { padding: 16px 14px 0; }
+  .dashboard-page .card-heading h2 { font-size: 13px; }
 }

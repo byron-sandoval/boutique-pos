@@ -24,12 +24,10 @@ function SummaryCard({ title, description, icon: Icon, children, className = '',
   return <Card className={`metric-card ${className}`}>
     <div className="metric-heading">
       <span className="metric-icon"><Icon size={22} aria-hidden="true" /></span>
-      <div className="metric-copy">
-        <h2>{title}</h2>
-        <p>{description}</p>
-      </div>
+      <div className="metric-copy"><h2>{title}</h2></div>
     </div>
     <strong className="metric-value">{children}</strong>
+    <p className="metric-description">{description}</p>
     {footer ?? (mostrarLinea && <svg className="metric-trend" viewBox="0 0 77 26" aria-hidden="true">
       <polyline points="1,22 16,17 30,20 45,10 59,13 75,5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="miter" />
     </svg>)}
@@ -51,7 +49,7 @@ export function DashboardPage() {
   const datos = result.status === 'ready' ? result.data : undefined
   const sales = datos?.recientes.slice(0, 5)
 
-  return <>
+  return <div className="dashboard-page">
     {result.status === 'loading' && <p role="status" className="dashboard-estado">Cargando resumen…</p>}
     {result.status === 'error' && <div className="dashboard-estado">
       <p role="alert" className="notice error">{result.message}</p>
@@ -105,7 +103,7 @@ export function DashboardPage() {
       </Card>
       <div className="right-column"><VentasPorCategoria categorias={datos?.categorias} /></div>
     </div>
-  </>
+  </div>
 }
 
 const colores = ['#7c3aed', '#22c55e', '#2563eb', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899', '#84cc16']
