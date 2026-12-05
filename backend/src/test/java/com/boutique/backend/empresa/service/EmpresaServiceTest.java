@@ -49,6 +49,31 @@ class EmpresaServiceTest {
     }
 
     @Test
+    void identidadDelMenuReutilizaElNombreYLogoDeLaEmpresa() {
+        Empresa empresa = new Empresa();
+        empresa.setNombre("Boutique David");
+        empresa.setLogoUrl("/logo.png");
+        when(empresaRepository.findAll(org.springframework.data.domain.PageRequest.of(0, 2)))
+            .thenReturn(new org.springframework.data.domain.PageImpl<>(java.util.List.of(empresa)));
+
+        var identidad = service.identidadConfigurada();
+
+        assertEquals("Boutique David", identidad.nombre());
+        assertEquals("/logo.png", identidad.logoUrl());
+    }
+
+    @Test
+    void identidadNoEscogeUnaEmpresaCuandoNoExisteUnaUnica() {
+        for (var empresas : java.util.List.of(java.util.List.<Empresa>of(), java.util.List.of(new Empresa(), new Empresa()))) {
+            when(empresaRepository.findAll(org.springframework.data.domain.PageRequest.of(0, 2)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(empresas));
+            var identidad = service.identidadConfigurada();
+            assertNull(identidad.nombre());
+            assertNull(identidad.logoUrl());
+        }
+    }
+
+    @Test
     void rechazaRucDuplicadoAunqueTengaEspacios() {
         when(empresaRepository.existsByRuc("RUC-001")).thenReturn(true);
 

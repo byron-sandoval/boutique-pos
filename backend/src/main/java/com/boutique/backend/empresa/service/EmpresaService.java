@@ -2,6 +2,7 @@ package com.boutique.backend.empresa.service;
 
 import com.boutique.backend.empresa.dto.EmpresaRequest;
 import com.boutique.backend.empresa.dto.EmpresaResponse;
+import com.boutique.backend.empresa.dto.IdentidadEmpresaResponse;
 import com.boutique.backend.empresa.entity.Empresa;
 import com.boutique.backend.empresa.mapper.EmpresaMapper;
 import com.boutique.backend.empresa.repository.EmpresaRepository;
@@ -30,9 +31,11 @@ public class EmpresaService {
     private final EmpresaMapper empresaMapper;
     private final LogoStorage logoStorage;
 
-    public String nombreConfigurado() {
+    public IdentidadEmpresaResponse identidadConfigurada() {
         var empresas = empresaRepository.findAll(PageRequest.of(0, 2)).getContent();
-        return empresas.size() == 1 ? empresas.getFirst().getNombre() : null;
+        if (empresas.size() != 1) return new IdentidadEmpresaResponse(null, null);
+        var empresa = empresas.getFirst();
+        return new IdentidadEmpresaResponse(empresa.getNombre(), empresa.getLogoUrl());
     }
 
     public Page<EmpresaResponse> listar(@NotNull Pageable pageable) {

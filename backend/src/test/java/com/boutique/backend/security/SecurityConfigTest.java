@@ -282,13 +282,14 @@ class SecurityConfigTest {
 
     @Test
     void nombreDeEmpresaSePuedeConsultarDesdeElMenuSegunElAccesoDelUsuario() throws Exception {
-        when(empresaService.nombreConfigurado()).thenReturn("Boutique David");
+        when(empresaService.identidadConfigurada()).thenReturn(new com.boutique.backend.empresa.dto.IdentidadEmpresaResponse("Boutique David", "/logo.png"));
         mvc.perform(get("/api/empresas/nombre")).andExpect(status().isUnauthorized());
 
         when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(true, true)));
         mvc.perform(get("/api/empresas/nombre").header("Authorization", "Bearer cajero-token"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.nombre").value("Boutique David"))
+            .andExpect(jsonPath("$.logoUrl").value("/logo.png"))
             .andExpect(jsonPath("$.ruc").doesNotExist());
         mvc.perform(get("/api/empresas/42").header("Authorization", "Bearer cajero-token"))
             .andExpect(status().isForbidden());
