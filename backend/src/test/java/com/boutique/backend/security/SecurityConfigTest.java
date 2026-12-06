@@ -15,6 +15,8 @@ import com.boutique.backend.empresa.service.SucursalService;
 import com.boutique.backend.usuario.controller.UsuarioController;
 import com.boutique.backend.inventario.controller.KardexController;
 import com.boutique.backend.inventario.service.KardexService;
+import com.boutique.backend.venta.controller.ReporteVentasController;
+import com.boutique.backend.venta.service.ReporteVentasService;
 import com.boutique.backend.usuario.dto.UsuarioResponse;
 import com.boutique.backend.usuario.entity.Usuario;
 import com.boutique.backend.usuario.repository.UsuarioRepository;
@@ -102,6 +104,21 @@ class SecurityConfigTest {
     @AfterEach
     void tearDown() {
         context.close();
+    }
+
+    @Test
+    void reporteDeVentasRequiereAdminActivoYFechasValidas() throws Exception {
+        String ruta="/api/reportes/ventas?desde=2026-11-01&hasta=2026-11-30";
+        mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+        when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(true,true)));
+        mvc.perform(get(ruta).header("Authorization","Bearer cajero-token")).andExpect(status().isForbidden());
+        var reportes=context.getBean(ReporteVentasService.class);
+        verifyNoInteractions(reportes);
+        mvc.perform(get(ruta).header("Authorization","Bearer admin-token")).andExpect(status().isOk());
+        verify(reportes).consultar(java.time.LocalDate.of(2026,11,1),java.time.LocalDate.of(2026,11,30),null,null,null,"DIA",0,20);
+        mvc.perform(get("/api/reportes/ventas").header("Authorization","Bearer admin-token")).andExpect(status().isBadRequest());
+        when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(false,true)));
+        mvc.perform(get(ruta).header("Authorization","Bearer admin-token")).andExpect(status().isForbidden());
     }
 
     @Test
@@ -438,6 +455,8 @@ class SecurityConfigTest {
         @Bean UsuarioController usuarioController(UsuarioService service) { return new UsuarioController(service); }
         @Bean KardexService kardexService() { return mock(KardexService.class); }
         @Bean KardexController kardexController(KardexService service) { return new KardexController(service); }
+        @Bean ReporteVentasService reporteVentasService() { return mock(ReporteVentasService.class); }
+        @Bean ReporteVentasController reporteVentasController(ReporteVentasService service) { return new ReporteVentasController(service); }
         @Bean EmpresaService empresaService() { return mock(EmpresaService.class); }
         @Bean SucursalService sucursalService() { return mock(SucursalService.class); }
         @Bean EmpresaController empresaController(EmpresaService service) { return new EmpresaController(service); }
