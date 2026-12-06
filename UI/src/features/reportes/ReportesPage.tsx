@@ -20,11 +20,11 @@ export function ReportesPage() {
       {reportes.map(({ id, titulo, descripcion, icon: Icon }) => <Card key={id} className="reporte-card" data-reporte={id} aria-labelledby={`reporte-${id}`}>
         <div className="reporte-card-heading">
           <span className="reporte-icon"><Icon size={26} aria-hidden="true" /></span>
-          {id === 'kardex' ? <ArrowUpRight className="reporte-flecha" size={18} aria-hidden="true" /> : <span className="reporte-pendiente">Próximamente</span>}
+          {['kardex','ventas'].includes(id) ? <ArrowUpRight className="reporte-flecha" size={18} aria-hidden="true" /> : <span className="reporte-pendiente">Próximamente</span>}
         </div>
         <h2 id={`reporte-${id}`}>{titulo}</h2>
         <p>{descripcion}</p>
-        {id === 'kardex' && <PanelLink href="/reportes/kardex" className={`${buttonVariants({ variant: 'outline' })} reporte-boton`} aria-label="Ver reporte de kárdex">
+        {['kardex','ventas'].includes(id) && <PanelLink href={`/reportes/${id}`} className={`${buttonVariants({ variant: 'outline' })} reporte-boton`} aria-label={`Ver reporte de ${id === 'kardex' ? 'kárdex' : 'ventas'}`}>
           Ver reporte<ArrowUpRight size={16} aria-hidden="true" />
         </PanelLink>}
       </Card>)}

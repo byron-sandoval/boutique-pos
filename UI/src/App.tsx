@@ -19,6 +19,7 @@ import { UnidadesMedidaPage } from './features/productos/UnidadesMedidaPage'
 import { ProveedoresPage } from './features/proveedores/ProveedoresPage'
 import { ReportesPage } from './features/reportes/ReportesPage'
 import { KardexPage } from './features/reportes/KardexPage'
+import { ReporteVentasPage } from './features/reportes/ReporteVentasPage'
 import { NuevaVentaPage } from './features/ventas/NuevaVentaPage'
 import { HistorialVentasPage } from './features/ventas/HistorialVentasPage'
 import { empresaService } from './features/empresa/data'
@@ -85,6 +86,7 @@ function PanelAutenticado({ session }: { session: Session }) {
       : path === '/usuarios' ? <UsuariosPage usuarioActualKeycloakId={session.keycloakId} />
       : path === '/reportes' ? <ReportesPage />
       : path === '/reportes/kardex' ? <KardexPage />
+      : path === '/reportes/ventas' ? <ReporteVentasPage />
       : page.path === rutasInventario.todas ? <ExistenciasPage key={path}
         soloAlertas={path === rutasInventario.alertas} puedeEditar={session.roles.includes('ADMIN')} />
       : <ModulePlaceholder title={page.label} />}
