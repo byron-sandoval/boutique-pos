@@ -3,6 +3,7 @@ import { Banknote, Check, CheckCircle, Coins, CreditCard, Image, Minus, Package,
 import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { CategoriaSelect } from '@/components/catalogo/CategoriaSelect'
 import { RecordDialog } from '@/features/empresa/RecordDialog'
 import { useRemote, useSave } from '@/features/empresa/hooks'
 import { tonoVariante } from '@/features/productos/colores-variantes'
@@ -175,10 +176,7 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
           <input aria-label="Buscar producto" placeholder="Buscar por nombre, SKU o código de barras…"
             value={busqueda} onChange={event => setBusqueda(event.target.value)} />
         </div>
-        <select aria-label="Categoría" value={categoria} onChange={event => setCategoria(event.target.value)}>
-          <option value="">Todas las categorías</option>
-          {punto.categorias.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}
-        </select>
+        <CategoriaSelect categorias={punto.categorias} value={categoria} onChange={setCategoria} label="Categoría" />
       </div>
       {aviso && <p role="status" className="notice">{aviso}</p>}
       {actualizar.error && <p role="alert" className="notice error">{actualizar.error}</p>}
