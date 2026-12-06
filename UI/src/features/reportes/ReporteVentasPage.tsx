@@ -7,7 +7,8 @@ import { useRemote } from '@/features/empresa/hooks'
 import { fechaActual, formatMoney } from '@/features/inicio/data'
 import { PaginacionCatalogo } from '@/features/productos/PaginacionCatalogo'
 import { PanelLink } from '@/routes/PanelLink'
-import { csvVentas, estadosReporte, metodosReporte, parametrosVentas, rangoAnio, rangoMes } from './ventas-model'
+import { excelVentas, estadosReporte, metodosReporte, parametrosVentas, rangoAnio, rangoMes } from './ventas-model'
+import { descargarReporteExcel } from './excel-reportes'
 import type { FiltrosVentas, ReporteVentas } from './ventas-model'
 import '@/features/empresa/empresa.css'
 import './reportes.css'
@@ -30,6 +31,8 @@ export function ReporteVentasPage() {
   const [aplicados, setAplicados] = useState(filtrosIniciales)
   const [pagina, setPagina] = useState(0)
   const [error, setError] = useState('')
+  const [exportando, setExportando] = useState(false)
+  const [errorExportacion, setErrorExportacion] = useState('')
   const cargar = useCallback((signal: AbortSignal) => api<ReporteVentas>(`reportes/ventas?${parametrosVentas(aplicados,pagina)}`, { signal }), [aplicados,pagina])
   const { result, reload } = useRemote(cargar)
   const datos = result.status === 'ready' ? result.data : null
@@ -46,12 +49,14 @@ export function ReporteVentasPage() {
     setModo('mes'); setMes(actuales.desde.slice(0,7)); setAnio(actuales.desde.slice(0,4))
     setFiltros(actuales); setAplicados(actuales); setPagina(0); setError('')
   }
-  function exportar() {
-    if (!datos?.content.length) return
-    const url = URL.createObjectURL(new Blob([csvVentas(datos.content)], { type: 'text/csv;charset=utf-8' }))
-    const enlace = document.createElement('a')
-    enlace.href = url; enlace.download = `ventas-${datos.desde}-${datos.hasta}-pagina-${pagina + 1}.csv`; enlace.click()
-    setTimeout(() => URL.revokeObjectURL(url),1000)
+  async function exportar() {
+    if (!datos?.content.length || exportando) return
+    setExportando(true); setErrorExportacion('')
+    try {
+      await descargarReporteExcel(excelVentas(datos.content),`ventas-${datos.desde}-${datos.hasta}-pagina-${pagina + 1}.xlsx`)
+    } catch {
+      setErrorExportacion('No se pudo crear el archivo de Excel. Intenta nuevamente.')
+    } finally { setExportando(false) }
   }
 
   return <div className="business-page reporte-ventas-page">
@@ -99,7 +104,8 @@ export function ReporteVentasPage() {
           : <p className="reporte-ventas-ayuda">No hay ventas completadas en este período.</p>}
       </Card>
       <Card className="business-table-card"><div className="business-table-toolbar"><h2>Detalle de ventas</h2>
-        <Button className="reporte-ventas-exportar" disabled={!datos.content.length} onClick={exportar}><Download size={16} aria-hidden="true" />Exportar página</Button></div>
+        <Button className="reporte-ventas-exportar" disabled={!datos.content.length || exportando} aria-busy={exportando} onClick={() => void exportar()}><Download size={16} aria-hidden="true" />{exportando ? 'Exportando…' : 'Exportar a Excel'}</Button></div>
+        {errorExportacion && <p role="alert" className="notice error">{errorExportacion}</p>}
         <p className="reporte-ventas-ayuda">Las anuladas se consultan por la fecha original de la venta y no se suman al total vendido.</p>
         {datos.content.length ? <div className="business-table-scroll" role="region" aria-label="Detalle del reporte de ventas" tabIndex={0}><table className="business-table reporte-ventas-tabla"><thead><tr>
           <th scope="col">Factura</th><th scope="col">Fecha</th><th scope="col">Cliente</th><th scope="col">Personal</th><th scope="col">Método</th><th scope="col">Estado</th><th scope="col" className="reporte-ventas-importe">Total (C$)</th>

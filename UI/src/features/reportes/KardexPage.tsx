@@ -6,7 +6,8 @@ import { Card } from '@/components/ui/card'
 import { useRemote } from '@/features/empresa/hooks'
 import { PaginacionCatalogo } from '@/features/productos/PaginacionCatalogo'
 import { PanelLink } from '@/routes/PanelLink'
-import { csvKardex, parametrosKardex, tiposMovimiento } from './kardex-model'
+import { excelKardex, parametrosKardex, tiposMovimiento } from './kardex-model'
+import { descargarReporteExcel } from './excel-reportes'
 import type { FiltrosKardex, Kardex } from './kardex-model'
 import '@/features/empresa/empresa.css'
 import './reportes.css'
@@ -20,18 +21,20 @@ export function KardexPage() {
   const [filtros, setFiltros] = useState(sinFiltros)
   const [aplicados, setAplicados] = useState(sinFiltros)
   const [pagina, setPagina] = useState(0)
+  const [exportando, setExportando] = useState(false)
+  const [errorExportacion, setErrorExportacion] = useState('')
   const cargar = useCallback((signal: AbortSignal) => api<Kardex>(`inventarios/kardex?${parametrosKardex(aplicados, pagina)}`, { signal }), [aplicados, pagina])
   const { result, reload } = useRemote(cargar)
   const datos = result.status === 'ready' ? result.data : null
 
-  function exportar() {
-    if (!datos?.content.length) return
-    const url = URL.createObjectURL(new Blob([csvKardex(datos.content)], { type: 'text/csv;charset=utf-8' }))
-    const enlace = document.createElement('a')
-    enlace.href = url
-    enlace.download = `kardex-pagina-${pagina + 1}.csv`
-    enlace.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  async function exportar() {
+    if (!datos?.content.length || exportando) return
+    setExportando(true); setErrorExportacion('')
+    try {
+      await descargarReporteExcel(excelKardex(datos.content),`kardex-pagina-${pagina + 1}.xlsx`)
+    } catch {
+      setErrorExportacion('No se pudo crear el archivo de Excel. Intenta nuevamente.')
+    } finally { setExportando(false) }
   }
 
   return <div className="business-page kardex-page">
@@ -64,8 +67,9 @@ export function KardexPage() {
       </div>
       <Card className="business-table-card">
         <div className="business-table-toolbar"><div className="business-section-heading"><span className="business-symbol"><BookOpen size={20} aria-hidden="true" /></span><h2>Movimientos de inventario</h2></div>
-          <Button className="kardex-exportar" disabled={!datos.content.length} onClick={exportar}><Download size={16} aria-hidden="true" />Exportar página</Button>
+          <Button className="kardex-exportar" disabled={!datos.content.length || exportando} aria-busy={exportando} onClick={() => void exportar()}><Download size={16} aria-hidden="true" />{exportando ? 'Exportando…' : 'Exportar a Excel'}</Button>
         </div>
+        {errorExportacion && <p role="alert" className="notice error">{errorExportacion}</p>}
         {datos.content.length ? <div className="business-table-scroll" role="region" aria-label="Movimientos del kárdex" tabIndex={0}>
           <table className="business-table kardex-tabla"><thead><tr>
             <th scope="col">Fecha</th><th scope="col">Producto / Variante</th><th scope="col">Movimiento</th><th scope="col">Documento</th><th scope="col" className="kardex-numero">Entrada</th><th scope="col" className="kardex-numero">Salida</th><th scope="col" className="kardex-numero">Saldo</th><th scope="col">Personal</th>

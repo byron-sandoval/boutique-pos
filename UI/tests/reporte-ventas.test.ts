@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { csvVentas, parametrosVentas, rangoAnio, rangoMes } from '../src/features/reportes/ventas-model.ts'
+import { excelVentas, parametrosVentas, rangoAnio, rangoMes } from '../src/features/reportes/ventas-model.ts'
 import { findPanelPage } from '../src/routes/navigation.ts'
 
 test('consulta meses completos, incluidos febrero bisiesto y diciembre', () => {
@@ -26,13 +26,19 @@ test('mantiene fechas, filtros y paginación al consultar el backend', () => {
   assert.equal(params.get('agrupacion'), 'MES')
 })
 
-test('CSV conserva decimales, estado y fecha nicaragüense y neutraliza fórmulas', () => {
-  const csv = csvVentas([{ id: 1, numeroFactura: 'F-001', fecha: '2026-12-01T05:59:00Z', cliente: '=SUM(A1)', personal: 'Ana "A"', metodoPago: 'EFECTIVO', estado: 'ANULADA', total: 36.85 }])
-  assert.ok(csv.startsWith('\uFEFF'))
-  assert.ok(csv.includes('30/11/26'))
-  assert.ok(csv.includes('"\'=SUM(A1)"'))
-  assert.ok(csv.includes('"Ana ""A"""'))
-  assert.ok(csv.includes('"Anulada";"36.85"'))
+test('Excel conserva importes numéricos, estado y fecha nicaragüense y trata el texto como texto', () => {
+  const reporte = excelVentas([{ id: 1, numeroFactura: 'F-001', fecha: '2026-12-01T05:59:00Z', cliente: '=SUM(A1)', personal: 'Ana "A"', metodoPago: 'EFECTIVO', estado: 'ANULADA', total: 36.85 }])
+  const fila = reporte.datos[1] as import('write-excel-file/browser').CellObject[]
+  assert.equal((fila[1].value as Date).toISOString(), '2026-11-30T23:59:00.000Z')
+  assert.equal(fila[1].type, Date)
+  assert.equal(fila[2].value, '=SUM(A1)')
+  assert.equal(fila[2].type, String)
+  assert.equal(fila[3].value, 'Ana "A"')
+  assert.equal(fila[5].value, 'Anulada')
+  assert.equal(fila[6].value, 36.85)
+  assert.equal(fila[6].type, Number)
+  assert.equal(fila[6].format, '#,##0.00')
+  assert.equal(reporte.opciones.columns.length, 7)
 })
 
 test('solo ADMIN puede navegar al reporte de ventas', () => {

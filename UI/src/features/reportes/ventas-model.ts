@@ -1,3 +1,5 @@
+import { crearReporteExcel, fechaExcelNicaragua } from './excel-reportes.ts'
+
 export const metodosReporte = { EFECTIVO: 'Efectivo', TARJETA: 'Tarjeta', TRANSFERENCIA: 'Transferencia' } as const
 export const estadosReporte = { COMPLETADA: 'Completada', ANULADA: 'Anulada' } as const
 export type FiltrosVentas = {
@@ -34,15 +36,10 @@ export function parametrosVentas(filtros: FiltrosVentas, pagina: number) {
   for (const [key, value] of Object.entries(filtros)) if (value.trim()) params.set(key, value.trim())
   return params.toString()
 }
-export function csvVentas(ventas: VentaReporte[]) {
-  const fecha = new Intl.DateTimeFormat('es-NI', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Managua' })
-  const celda = (valor: string | number | null) => {
-    let texto = String(valor ?? '')
-    if (/^\s*[=+@-]/.test(texto)) texto = `'${texto}`
-    return `"${texto.replaceAll('"', '""')}"`
-  }
-  const filas = ventas.map(v => [v.numeroFactura,fecha.format(new Date(v.fecha)),v.cliente || 'Consumidor final',v.personal,
-    metodosReporte[v.metodoPago],estadosReporte[v.estado],v.total.toFixed(2)])
-  return '\uFEFF' + [['Factura','Fecha (Nicaragua)','Cliente','Personal','Método','Estado','Total (C$)'],...filas]
-    .map(fila => fila.map(celda).join(';')).join('\r\n')
+export function excelVentas(ventas: VentaReporte[]) {
+  return crearReporteExcel('Ventas',
+    ['Factura','Fecha (Nicaragua)','Cliente','Personal','Método','Estado','Total (C$)'],
+    ventas.map(v => [v.numeroFactura,fechaExcelNicaragua(v.fecha),v.cliente || 'Consumidor final',v.personal,
+      metodosReporte[v.metodoPago],estadosReporte[v.estado],v.total]),
+    [20,23,30,24,18,18,20],[6])
 }
