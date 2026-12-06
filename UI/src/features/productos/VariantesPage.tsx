@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback, useState } from 'react'
 import { Layers3, Pencil, Power } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -12,6 +12,8 @@ import { VarianteLoteDialog } from './VarianteLoteDialog'
 import { PaginacionCatalogo } from './PaginacionCatalogo'
 import '@/features/empresa/empresa.css'
 import './variantes.css'
+
+const ProductoSelect = lazy(() => import('@/components/catalogo/ProductoSelect').then(modulo => ({ default: modulo.ProductoSelect })))
 
 type Dialogo = { tipo: 'lote' } | { tipo: 'editar' | 'estado'; variante: VarianteProducto }
 const variantesPorPagina = 20
@@ -59,15 +61,11 @@ export function VariantesPage({ puedeEditar }: { puedeEditar: boolean }) {
           <h2>Variantes de productos</h2>
         </div>
         <div className="business-toolbar">
-          <select aria-label="Filtrar por producto" className="h-8 max-w-full rounded-lg border border-border bg-card px-2.5 text-sm"
-            value={productoFiltro} disabled={!productos.length}
-            onChange={event => {
-              setIndicePagina(0)
-              setProductoFiltro(event.currentTarget.value)
-            }}>
-            <option value="">Todos los productos</option>
-            {productos.map(producto => <option key={producto.id} value={producto.id}>{producto.nombre}</option>)}
-          </select>
+          <Suspense fallback={<span role="status">Cargando selector…</span>}>
+            <ProductoSelect productos={productos} value={productoFiltro} disabled={!productos.length} label="Filtrar por producto" hideLabel
+              todosLabel="Todos los productos" className="variante-producto-filtro"
+              onChange={id => { setIndicePagina(0); setProductoFiltro(id) }} />
+          </Suspense>
           {puedeEditar && <Button disabled={!productosActivos.length} onClick={() => abrir({ tipo: 'lote' })}>
             <Layers3 size={16} aria-hidden="true" />Crear variantes en lote
           </Button>}

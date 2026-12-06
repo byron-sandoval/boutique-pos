@@ -1,4 +1,4 @@
-import { useCallback, useId, useState } from 'react'
+import { lazy, Suspense, useCallback, useId, useState } from 'react'
 import { ClipboardList, PackagePlus, Plus, Save, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -8,6 +8,8 @@ import { useFlashMessage } from '@/lib/use-flash-message'
 import { cargarSucursalCompra, listarProveedoresCompra, monedaCompra, obtenerUltimoCosto, registrarCompra } from './data'
 import '@/features/empresa/empresa.css'
 import './compras.css'
+
+const ProductoCompraSelect = lazy(() => import('@/components/catalogo/ProductoSelect').then(modulo => ({ default: modulo.ProductoSelect })))
 
 type Fila = { varianteId: number; producto: string; variante: string; cantidad: string; costo: string }
 const maximoCentavos = 999_999_999_999
@@ -140,10 +142,10 @@ export function RegistrarCompraPage() {
         {producto && variantes.result.status === 'error' && <ErrorCarga mensaje={variantes.result.message} etiqueta="Reintentar variantes" onRetry={variantes.reload} />}
         <fieldset disabled={busy || !productosActivos.length} className="business-fields compra-selector">
           <legend className="sr-only">Seleccionar producto y variante</legend>
-          <label>Producto<select value={productoId} onChange={event => { setProductoId(event.currentTarget.value); setVarianteId('') }}>
-            <option value="">Selecciona un producto</option>
-            {productosActivos.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}
-          </select></label>
+          <Suspense fallback={<label>Producto<input disabled placeholder="Cargando selector…" /></label>}>
+            <ProductoCompraSelect productos={productosActivos} value={productoId} disabled={busy || !productosActivos.length}
+              onChange={id => { setProductoId(id); setVarianteId('') }} />
+          </Suspense>
           <label>Variante<select value={varianteId} onChange={event => setVarianteId(event.currentTarget.value)} disabled={!variantesDisponibles.length}>
             <option value="">{producto && variantes.result.status === 'loading' ? 'Cargando variantes…' : 'Selecciona una variante'}</option>
             {variantesDisponibles.map(item => <option key={item.id} value={item.id}>

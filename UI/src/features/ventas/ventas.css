@@ -288,7 +288,22 @@
 .venta-cobro-vuelto { --monto-color: #117044; color: var(--monto-color); }
 .dark .venta-cobro-vuelto { --monto-color: #76e0ae; }
 .business-dialog.venta-selector-variantes { width: min(490px, calc(100vw - 24px)); }
-.venta-opciones-variante { display: grid; gap: 7px; min-width: 0; }
+.venta-selector-variantes[open] { display: flex; flex-direction: column; overflow: hidden; }
+.venta-selector-variantes .business-dialog-heading,
+.venta-selector-variantes .venta-selector-acciones { flex-shrink: 0; }
+.venta-selector-variantes .venta-dialogo { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.venta-opciones-variante {
+  display: grid;
+  grid-auto-rows: minmax(60px, max-content);
+  gap: 7px;
+  min-width: 0;
+  min-height: 0;
+  max-height: 328px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--panel-text-secondary) 45%, transparent) transparent;
+}
 .venta-opcion-variante {
   display: grid;
   grid-template-columns: minmax(54px, auto) minmax(0, 1fr) auto;
