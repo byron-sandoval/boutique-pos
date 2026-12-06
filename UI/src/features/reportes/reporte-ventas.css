@@ -6,12 +6,13 @@
 .reporte-ventas-acciones { grid-column: 1 / -1; display: flex; gap: 8px; }
 .reporte-ventas-estado, .reporte-ventas-periodo { margin-bottom: 12px; color: var(--panel-text-secondary); font-size: 13px; }
 .reporte-ventas-resumen { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.reporte-ventas-resumen.reporte-ventas-resumen-simple { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .reporte-ventas-indicador { padding: 16px; }
 .reporte-ventas-indicador > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--panel-text-secondary); font-size: 13px; }
 .reporte-ventas-indicador svg { color: var(--accent-foreground); }
 .reporte-ventas-indicador > strong { display: block; margin-top: 10px; font-size: clamp(19px,1.7vw,26px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .reporte-ventas-indicador p, .reporte-ventas-ayuda { margin-top: 8px; color: var(--panel-text-secondary); font-size: 12px; line-height: 1.5; }
-.reporte-ventas-desgloses { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.reporte-ventas-desgloses { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; margin-bottom: 16px; }
 .reporte-ventas-page .business-table-card h2 { font-size: 15px; font-weight: 600; }
 .reporte-ventas-metodos { display: grid; gap: 10px; margin-top: 14px; }
 .reporte-ventas-metodos > div, .reporte-ventas-productos li { display: flex; justify-content: space-between; gap: 12px; }
@@ -25,5 +26,5 @@
 .reporte-ventas-page .reporte-ventas-exportar { background: #107c41; color: white; }
 .reporte-ventas-page .reporte-ventas-exportar:hover { background: #0b6233; }
 @media (max-width: 1100px) { .reporte-ventas-resumen { grid-template-columns: repeat(2,minmax(0,1fr)); } }
-@media (max-width: 700px) { .reporte-ventas-filtros { grid-template-columns: repeat(2,minmax(0,1fr)); }.reporte-ventas-desgloses { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 700px) { .reporte-ventas-filtros { grid-template-columns: repeat(2,minmax(0,1fr)); }.reporte-ventas-resumen.reporte-ventas-resumen-simple { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 420px) { .reporte-ventas-filtros { grid-template-columns: minmax(0,1fr); }.reporte-ventas-indicador { padding: 12px; } }

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { ArrowLeft, Ban, Download, ReceiptText, ShoppingBag, Wallet } from 'lucide-react'
+import { ArrowLeft, Ban, Download, ReceiptText, Wallet } from 'lucide-react'
 import { api } from '@/api'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -82,10 +82,9 @@ export function ReporteVentasPage() {
     {result.status === 'error' && <Card className="business-table-card"><p role="alert" className="notice error">{result.message}</p><Button variant="outline" onClick={reload}>Reintentar</Button></Card>}
     {datos && <>
       <p className="reporte-ventas-periodo">{dia.format(new Date(`${datos.desde}T00:00:00Z`))} – {dia.format(new Date(`${datos.hasta}T00:00:00Z`))} · Importes en córdobas</p>
-      <div className="reporte-ventas-resumen">
+      <div className="reporte-ventas-resumen reporte-ventas-resumen-simple">
         {[{ titulo: 'Total vendido', valor: formatMoney(datos.resumen.totalVendido), descripcion: 'Solo ventas completadas', icon: Wallet },
           { titulo: 'Ventas completadas', valor: numero.format(datos.resumen.completadas), descripcion: 'Según los filtros aplicados', icon: ReceiptText },
-          { titulo: 'Promedio por venta', valor: formatMoney(datos.resumen.promedioVenta), descripcion: 'Solo ventas completadas', icon: ShoppingBag },
           { titulo: 'Ventas anuladas', valor: numero.format(datos.resumen.anuladas), descripcion: formatMoney(datos.resumen.totalAnulado), icon: Ban }].map(({ titulo,valor,descripcion,icon: Icon }) => <Card key={titulo} className="reporte-ventas-indicador">
             <div><span>{titulo}</span><Icon size={20} aria-hidden="true" /></div><strong>{valor}</strong><p>{descripcion}</p>
           </Card>)}
@@ -95,8 +94,6 @@ export function ReporteVentasPage() {
           <div><dt>Efectivo</dt><dd>{formatMoney(datos.resumen.efectivo)}</dd></div><div><dt>Tarjeta</dt><dd>{formatMoney(datos.resumen.tarjeta)}</dd></div>
           {datos.resumen.transferencia > 0 && <div><dt>Transferencia</dt><dd>{formatMoney(datos.resumen.transferencia)}</dd></div>}
         </dl><p className="reporte-ventas-ayuda">Importes de ventas completadas; el efectivo incluye los pagos en dólares convertidos con la tasa de cada venta.</p></Card>
-        <Card className="business-table-card"><h2>Productos más vendidos</h2>{datos.productos.length ? <ol className="reporte-ventas-productos">{datos.productos.map(p => <li key={p.id}><span>{p.nombre}</span><strong>{numero.format(p.unidades)} unidades</strong></li>)}</ol>
-          : <p className="reporte-ventas-ayuda">No hay productos vendidos para estos filtros.</p>}</Card>
       </div>
       <Card className="business-table-card reporte-ventas-periodos"><h2>Ventas por {aplicados.agrupacion === 'MES' ? 'mes' : 'día'}</h2>
         {datos.periodos.length ? <div className="business-table-scroll" role="region" aria-label="Ventas agrupadas por período" tabIndex={0}><table className="business-table"><thead><tr><th scope="col">Período</th><th scope="col" className="reporte-ventas-numero">Ventas completadas</th><th scope="col" className="reporte-ventas-importe">Total vendido</th></tr></thead>

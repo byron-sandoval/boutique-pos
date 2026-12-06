@@ -2,7 +2,6 @@
 .reportes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 1050px; }
 .reporte-card { position: relative; overflow: hidden; padding: 22px; border-radius: 14px; --reporte-color: #3b82f6; }
 .reporte-card[data-reporte="ventas"] { --reporte-color: #db2777; }
-.reporte-card[data-reporte="compras"] { --reporte-color: #8b5cf6; }
 .reporte-card[data-reporte="ganancias"] { --reporte-color: #059669; }
 .reporte-card::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: var(--reporte-color); }
 .reporte-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
@@ -16,7 +15,6 @@
 .reporte-card > p { margin: 6px 0 0; color: var(--panel-text-secondary); font-size: 14px; line-height: 1.6; }
 .dark .reporte-card[data-reporte="kardex"] { --reporte-color: #60a5fa; }
 .dark .reporte-card[data-reporte="ventas"] { --reporte-color: #f472b6; }
-.dark .reporte-card[data-reporte="compras"] { --reporte-color: #a78bfa; }
 .dark .reporte-card[data-reporte="ganancias"] { --reporte-color: #34d399; }
 @media (max-width: 700px) {
   .reportes-grid { grid-template-columns: minmax(0, 1fr); }

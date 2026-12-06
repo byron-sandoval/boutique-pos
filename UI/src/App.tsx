@@ -20,6 +20,7 @@ import { ProveedoresPage } from './features/proveedores/ProveedoresPage'
 import { ReportesPage } from './features/reportes/ReportesPage'
 import { KardexPage } from './features/reportes/KardexPage'
 import { ReporteVentasPage } from './features/reportes/ReporteVentasPage'
+import { ReporteGananciasPage } from './features/reportes/ReporteGananciasPage'
 import { NuevaVentaPage } from './features/ventas/NuevaVentaPage'
 import { HistorialVentasPage } from './features/ventas/HistorialVentasPage'
 import { empresaService } from './features/empresa/data'
@@ -87,6 +88,7 @@ function PanelAutenticado({ session }: { session: Session }) {
       : path === '/reportes' ? <ReportesPage />
       : path === '/reportes/kardex' ? <KardexPage />
       : path === '/reportes/ventas' ? <ReporteVentasPage />
+      : path === '/reportes/ganancias' ? <ReporteGananciasPage />
       : page.path === rutasInventario.todas ? <ExistenciasPage key={path}
         soloAlertas={path === rutasInventario.alertas} puedeEditar={session.roles.includes('ADMIN')} />
       : <ModulePlaceholder title={page.label} />}

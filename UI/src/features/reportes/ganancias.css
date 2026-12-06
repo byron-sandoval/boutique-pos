@@ -1,0 +1,15 @@
+.ganancias-cobertura { padding: 12px 14px; margin-bottom: 16px; border: 1px solid var(--border); border-left: 3px solid var(--primary); border-radius: 8px; background: var(--card); color: var(--panel-text-secondary); font-size: 13px; line-height: 1.5; }
+.ganancias-grafica { margin-bottom: 16px; }
+.ganancias-grafica-scroll { overflow-x: auto; margin-top: 16px; }
+.ganancias-grafica-scroll svg { display: block; width: 100%; height: 310px; }
+.ganancias-grafica-scroll text { fill: var(--panel-text-secondary); font-size: 12px; }
+.ganancias-guia { stroke: var(--border); stroke-dasharray: 4 5; }
+.ganancias-barra { fill: #16815b; }
+.ganancias-barra.negativa { fill: #be3455; }
+.ganancias-barra[data-parcial="true"] { stroke: var(--panel-text); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.ganancias-tabla { min-width: 1020px; }
+.ganancias-pendiente { color: var(--panel-text-secondary); font-size: 12px; }
+.ganancias-page [data-perdida="true"] { color: #b91c3b; }
+.dark .ganancias-page [data-perdida="true"] { color: #ff8298; }
+.dark .ganancias-barra { fill: #2dac83; }
+.dark .ganancias-barra.negativa { fill: #ef7895; }

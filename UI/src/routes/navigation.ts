@@ -47,6 +47,6 @@ export function visibleNavigation(roles: readonly string[]) {
 }
 
 export function findPanelPage(path: string, roles: readonly string[]) {
-  const pagina = path === rutasInventario.alertas ? rutasInventario.todas : ['/reportes/kardex', '/reportes/ventas'].includes(path) ? '/reportes' : path
+  const pagina = path === rutasInventario.alertas ? rutasInventario.todas : ['/reportes/kardex', '/reportes/ventas', '/reportes/ganancias'].includes(path) ? '/reportes' : path
   return visibleNavigation(roles).flatMap(item => item.links).find(link => link.path === pagina)
 }
