@@ -43,6 +43,9 @@ public class DetalleVenta {
     @Column(name = "precio_unitario", nullable = false, precision = 12, scale = 2)
     private BigDecimal precioUnitario;
 
+    @Column(name = "costo_unitario_nio", precision = 12, scale = 2)
+    private BigDecimal costoUnitarioNio;
+
     @Column(name = "descuento", nullable = false, precision = 12, scale = 2)
     private BigDecimal descuento = new BigDecimal("0.00");
 

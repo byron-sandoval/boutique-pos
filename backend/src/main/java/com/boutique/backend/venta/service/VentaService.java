@@ -223,6 +223,7 @@ public class VentaService {
                 detalle.setVariante(linea.variante());
                 detalle.setCantidad(linea.cantidad());
                 detalle.setPrecioUnitario(linea.precioUnitario());
+                detalle.setCostoUnitarioNio(linea.variante().getProducto().getCosto());
                 detalle.setDescuento(linea.descuento());
                 detalle.setMonto(linea.monto());
                 return detalle;

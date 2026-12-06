@@ -148,6 +148,22 @@ class VentaServiceTest {
     }
 
     @Test
+    void guardaElCostoNioSinCambiarElCobroYLoConservaSiSeEditaElProducto() {
+        ventaValida(); persistenciaValida();
+        variante.getProducto().setCosto(new BigDecimal("150.00"));
+        var guardado=new java.util.concurrent.atomic.AtomicReference<com.boutique.backend.venta.entity.DetalleVenta>();
+        when(detalles.saveAllAndFlush(anyList())).thenAnswer(inv -> {
+            List<com.boutique.backend.venta.entity.DetalleVenta> filas=inv.getArgument(0);
+            guardado.set(filas.getFirst()); return filas;
+        });
+        var respuesta=service.crear(solicitud());
+        variante.getProducto().setCosto(new BigDecimal("999.00"));
+        assertEquals(new BigDecimal("150.00"),guardado.get().getCostoUnitarioNio());
+        assertEquals(new BigDecimal("207.00"),respuesta.total());
+        assertEquals(new BigDecimal("43.00"),respuesta.cambio());
+    }
+
+    @Test
     void devuelveSucursalParaConsultarElCatalogoSinCajaAbierta() {
         autenticar();
         sucursal.getEmpresa().setEslogan("Tu estilo, tu esencia");

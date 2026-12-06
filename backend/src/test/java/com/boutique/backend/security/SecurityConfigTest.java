@@ -16,6 +16,8 @@ import com.boutique.backend.usuario.controller.UsuarioController;
 import com.boutique.backend.inventario.controller.KardexController;
 import com.boutique.backend.inventario.service.KardexService;
 import com.boutique.backend.venta.controller.ReporteVentasController;
+import com.boutique.backend.venta.controller.ReporteGananciasController;
+import com.boutique.backend.venta.service.ReporteGananciasService;
 import com.boutique.backend.venta.service.ReporteVentasService;
 import com.boutique.backend.usuario.dto.UsuarioResponse;
 import com.boutique.backend.usuario.entity.Usuario;
@@ -118,6 +120,20 @@ class SecurityConfigTest {
         verify(reportes).consultar(java.time.LocalDate.of(2026,11,1),java.time.LocalDate.of(2026,11,30),null,null,null,"DIA",0,20);
         mvc.perform(get("/api/reportes/ventas").header("Authorization","Bearer admin-token")).andExpect(status().isBadRequest());
         when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(false,true)));
+        mvc.perform(get(ruta).header("Authorization","Bearer admin-token")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void gananciasSoloPermitenAdminActivo() throws Exception {
+        String ruta="/api/reportes/ganancias?desde=2026-11-01&hasta=2026-11-30";
+        mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+        when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(true,true)));
+        mvc.perform(get(ruta).header("Authorization","Bearer cajero-token")).andExpect(status().isForbidden());
+        var ganancias=context.getBean(ReporteGananciasService.class);
+        verifyNoInteractions(ganancias);
+        mvc.perform(get(ruta).header("Authorization","Bearer admin-token")).andExpect(status().isOk());
+        verify(ganancias).consultar(java.time.LocalDate.of(2026,11,1),java.time.LocalDate.of(2026,11,30),"DIA",0,20);
+        when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(true,false)));
         mvc.perform(get(ruta).header("Authorization","Bearer admin-token")).andExpect(status().isForbidden());
     }
 
@@ -455,6 +471,8 @@ class SecurityConfigTest {
         @Bean UsuarioController usuarioController(UsuarioService service) { return new UsuarioController(service); }
         @Bean KardexService kardexService() { return mock(KardexService.class); }
         @Bean KardexController kardexController(KardexService service) { return new KardexController(service); }
+        @Bean ReporteGananciasService reporteGananciasService() { return mock(ReporteGananciasService.class); }
+        @Bean ReporteGananciasController reporteGananciasController(ReporteGananciasService service) { return new ReporteGananciasController(service); }
         @Bean ReporteVentasService reporteVentasService() { return mock(ReporteVentasService.class); }
         @Bean ReporteVentasController reporteVentasController(ReporteVentasService service) { return new ReporteVentasController(service); }
         @Bean EmpresaService empresaService() { return mock(EmpresaService.class); }
