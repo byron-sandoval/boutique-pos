@@ -53,6 +53,14 @@ public class UsuarioService {
         return usuarioRepository.findAll(pageable).map(usuarioMapper::toResponse);
     }
 
+    public Page<UsuarioResponse> listar(@Size(max = 100) String busqueda, @NotNull Pageable pageable) {
+        String texto = busqueda == null ? "" : busqueda.trim();
+        if (texto.isEmpty()) return listar(pageable);
+        return usuarioRepository
+            .findByNombreContainingIgnoreCaseOrApellidoContainingIgnoreCaseOrUsernameContainingIgnoreCaseOrEmailContainingIgnoreCase(texto, texto, texto, texto, pageable)
+            .map(usuarioMapper::toResponse);
+    }
+
     public UsuarioResponse obtenerPorId(@NotNull @Positive Long id) {
         return usuarioMapper.toResponse(buscarUsuario(id));
     }

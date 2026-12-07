@@ -1,6 +1,7 @@
 package com.boutique.backend.proveedor.service;
 
 import java.util.Optional;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 import com.boutique.backend.proveedor.dto.ProveedorRequest;
@@ -10,6 +11,9 @@ import com.boutique.backend.proveedor.repository.ProveedorRepository;
 import com.boutique.backend.shared.exception.RecursoNoEncontradoException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -32,6 +36,30 @@ class ProveedorServiceTest {
     @BeforeEach
     void setUp() {
         service = new ProveedorService(repository, new ProveedorMapper());
+    }
+
+    @Test
+    void buscaSinMayusculasEnLosCamposYConservaPaginacionYOrden() {
+        var pageable = PageRequest.of(1, 12, Sort.by(Sort.Order.desc("activo"), Sort.Order.desc("id")));
+        when(repository.findByNombreContainingIgnoreCaseOrNombreContactoContainingIgnoreCaseOrTelefonoContainingIgnoreCaseOrEmailContainingIgnoreCase("Correo", "Correo", "Correo", "Correo", pageable))
+            .thenReturn(new PageImpl<>(List.of(proveedor()), pageable, 13));
+
+        var resultado = service.listar("  Correo  ", pageable);
+
+        assertEquals(1L, resultado.getContent().getFirst().id());
+        assertEquals(1, resultado.getNumber());
+        assertEquals(13, resultado.getTotalElements());
+        assertEquals(pageable.getSort(), resultado.getSort());
+        verify(repository, never()).findAll(any(org.springframework.data.domain.Pageable.class));
+    }
+
+    @Test
+    void busquedaVaciaONulaConservaListadoCompleto() {
+        var pageable = PageRequest.of(0, 12);
+        when(repository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(proveedor()), pageable, 1));
+        for (String texto : new String[] { null, "", "   " }) {
+            assertEquals(1, service.listar(texto, pageable).getTotalElements());
+        }
     }
 
     @Test

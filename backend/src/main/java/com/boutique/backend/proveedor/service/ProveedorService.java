@@ -9,6 +9,7 @@ import com.boutique.backend.shared.exception.RecursoNoEncontradoException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -27,6 +28,14 @@ public class ProveedorService {
 
     public Page<ProveedorResponse> listar(@NotNull Pageable pageable) {
         return proveedorRepository.findAll(pageable).map(proveedorMapper::toResponse);
+    }
+
+    public Page<ProveedorResponse> listar(@Size(max = 100) String busqueda, @NotNull Pageable pageable) {
+        String texto = busqueda == null ? "" : busqueda.trim();
+        if (texto.isEmpty()) return listar(pageable);
+        return proveedorRepository
+            .findByNombreContainingIgnoreCaseOrNombreContactoContainingIgnoreCaseOrTelefonoContainingIgnoreCaseOrEmailContainingIgnoreCase(texto, texto, texto, texto, pageable)
+            .map(proveedorMapper::toResponse);
     }
 
     public ProveedorResponse obtenerPorId(@NotNull @Positive Long id) {

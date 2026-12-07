@@ -14,6 +14,10 @@ import com.boutique.backend.usuario.service.UsuarioService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageImpl;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
@@ -29,6 +33,7 @@ import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -61,6 +66,33 @@ class UsuarioControllerTest {
 
     @AfterEach
     void tearDown() { validator.close(); }
+
+    @Test
+    void buscaConPaginacionYOrdenSolicitados() throws Exception {
+        when(service.listar(eq("correo"), any(Pageable.class))).thenAnswer(invocation ->
+            new PageImpl<>(List.of(response(true)), invocation.getArgument(1), 13));
+        mvc.perform(get("/api/usuarios").param("busqueda", "correo").param("page", "1").param("size", "12")
+                .param("sort", "activo,desc", "id,desc"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.page.number").value(1))
+            .andExpect(jsonPath("$.page.totalElements").value(13));
+        verify(service).listar("correo", PageRequest.of(1, 12, Sort.by(Sort.Order.desc("activo"), Sort.Order.desc("id"))));
+    }
+
+    @Test
+    void rechazaBusquedaDemasiadoLarga() throws Exception {
+        mvc.perform(get("/api/usuarios").param("busqueda", "x".repeat(101)))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void listarSinBusquedaMantieneElContratoAnterior() throws Exception {
+        when(service.listar(any(Pageable.class))).thenAnswer(invocation ->
+            new PageImpl<>(List.of(response(true)), invocation.getArgument(0), 1));
+        mvc.perform(get("/api/usuarios"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(5));
+    }
 
     @Test
     void altaDevuelve201YNoExponeLaContrasena() throws Exception {
