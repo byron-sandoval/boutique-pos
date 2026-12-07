@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useId, useState } from 'react'
 import { ClipboardList, PackagePlus, Plus, Save, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { ListaSelect } from '@/components/catalogo/ListaSelect'
 import { useRemote, useSave } from '@/features/empresa/hooks'
 import { listarProductosReferencia, listarVariantes } from '@/features/productos/data'
 import { useFlashMessage } from '@/lib/use-flash-message'
@@ -120,14 +121,13 @@ export function RegistrarCompraPage() {
         <fieldset disabled={busy} className="business-fields compra-datos">
            <legend className="sr-only">Datos de la compra</legend>
           <label>Sucursal<input value={sucursalActual?.nombre ?? (sucursal.result.status === 'loading' ? 'Cargando…' : '')} readOnly /></label>
-          <label>Proveedor<select name="proveedorId" required value={proveedorId} disabled={!proveedoresActivos.length}
-            onChange={event => {
-              setProveedorId(event.currentTarget.value)
+          <label>Proveedor<ListaSelect label="Proveedor" name="proveedorId" required value={proveedorId} disabled={busy || !proveedoresActivos.length}
+            opciones={[{ value: '', label: proveedores.result.status === 'loading' ? 'Cargando proveedores…' : 'Selecciona un proveedor' },
+              ...proveedoresActivos.map(item => ({ value: String(item.id), label: item.nombre }))]}
+            onChange={id => {
+              setProveedorId(id)
               clearError()
-            }}>
-            <option value="">{proveedores.result.status === 'loading' ? 'Cargando proveedores…' : 'Selecciona un proveedor'}</option>
-            {proveedoresActivos.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}
-          </select></label>
+            }} /></label>
           <label>Número de documento<input name="noDocumento" maxLength={50} required /></label>
           <label>Observaciones<input name="observaciones" maxLength={255} /></label>
         </fieldset>
@@ -146,12 +146,9 @@ export function RegistrarCompraPage() {
             <ProductoCompraSelect productos={productosActivos} value={productoId} disabled={busy || !productosActivos.length}
               onChange={id => { setProductoId(id); setVarianteId('') }} />
           </Suspense>
-          <label>Variante<select value={varianteId} onChange={event => setVarianteId(event.currentTarget.value)} disabled={!variantesDisponibles.length}>
-            <option value="">{producto && variantes.result.status === 'loading' ? 'Cargando variantes…' : 'Selecciona una variante'}</option>
-            {variantesDisponibles.map(item => <option key={item.id} value={item.id}>
-              {[item.sku, item.talla, item.color].filter(Boolean).join(' · ')}
-            </option>)}
-          </select></label>
+          <label>Variante<ListaSelect label="Variante" value={varianteId} onChange={setVarianteId} disabled={busy || !productosActivos.length || !variantesDisponibles.length}
+            opciones={[{ value: '', label: producto && variantes.result.status === 'loading' ? 'Cargando variantes…' : 'Selecciona una variante' },
+              ...variantesDisponibles.map(item => ({ value: String(item.id), label: [item.sku, item.talla, item.color].filter(Boolean).join(' · ') }))]} /></label>
           <Button type="button" className="bg-[#016F3E] text-white hover:bg-[#005C33]"
             disabled={!varianteId || filas.length >= maximoLineas} onClick={agregarVariante}>
             <Plus size={16} aria-hidden="true" />Agregar

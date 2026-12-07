@@ -287,18 +287,21 @@
 .venta-cobro .venta-cobro-monto input:focus-visible { outline: none; }
 .venta-cobro-vuelto { --monto-color: #117044; color: var(--monto-color); }
 .dark .venta-cobro-vuelto { --monto-color: #76e0ae; }
-.business-dialog.venta-selector-variantes { width: min(490px, calc(100vw - 24px)); }
+.business-dialog.venta-selector-variantes { width: min(460px, calc(100vw - 24px)); }
 .venta-selector-variantes[open] { display: flex; flex-direction: column; overflow: hidden; }
+.venta-selector-variantes .business-dialog-heading { padding: 12px 16px; }
+.venta-selector-variantes .business-dialog-heading h2 { font-size: 17px; }
+.venta-selector-variantes .business-dialog-heading p { margin-top: 3px; }
 .venta-selector-variantes .business-dialog-heading,
 .venta-selector-variantes .venta-selector-acciones { flex-shrink: 0; }
-.venta-selector-variantes .venta-dialogo { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.venta-selector-variantes .venta-dialogo { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 12px; gap: 10px; }
 .venta-opciones-variante {
   display: grid;
-  grid-auto-rows: minmax(60px, max-content);
-  gap: 7px;
+  grid-auto-rows: minmax(54px, max-content);
+  gap: 6px;
   min-width: 0;
   min-height: 0;
-  max-height: 328px;
+  max-height: 294px;
   overflow-y: auto;
   overscroll-behavior-y: contain;
   scrollbar-width: thin;
@@ -309,7 +312,7 @@
   grid-template-columns: minmax(54px, auto) minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px;
+  padding: 6px 10px;
   border: 1px solid var(--border);
   border-radius: 9px;
   background: var(--card);
@@ -320,7 +323,7 @@
 .venta-opcion-talla {
   display: grid;
   place-items: center;
-  min-height: 34px;
+  min-height: 30px;
   max-width: 86px;
   padding: 4px 6px;
   border-radius: 6px;
