@@ -133,16 +133,16 @@ svg { flex-shrink: 0; }
 .revenue-summary { display: flex; align-items: center; gap: 10px; margin: 12px 18px 0; }
 .revenue-summary > strong { font-size: 22px; letter-spacing: -.6px; font-weight: 580; font-variant-numeric: tabular-nums; }
 .trend-pill { background: #edf5f1; color: #477d66; font-size: 11px; display: inline-flex; align-items: center; gap: 2px; border-radius: 4px; padding: 3px 5px; }
-.sales-chart { --sales-peak: #1f9a77; --sales-line: #b56af4; width: 100%; max-width: 700px; margin-inline: auto; padding: 10px 12px 6px; }
+.dashboard-page, .sales-chart, .chart-heading { --sales-bar: #cc5f98; --sales-peak: #94094d; --sales-line: #b56af4; }
+.sales-chart { width: 100%; max-width: 700px; margin-inline: auto; padding: 10px 12px 6px; }
+.dark :is(.sales-chart, .chart-heading) { --sales-peak: #be2e77; }
 .sales-chart-plot { position: relative; }
 .sales-chart-plot > svg { width: 100%; height: auto; display: block; }
-.chart-column { --sales-bar: var(--primary); cursor: pointer; }
-.chart-column[data-peak="true"] { --sales-bar: var(--sales-peak); }
-.chart-bar { fill: var(--sales-bar); }
+.chart-column { cursor: pointer; }
 .chart-sales-line { pointer-events: none; }
 .chart-sales-line path { fill: none; stroke: var(--sales-line); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .chart-sales-line circle { fill: var(--card); stroke: var(--sales-line); stroke-width: 2; }
-.chart-column[data-active="true"] .chart-bar { fill: color-mix(in srgb, var(--sales-bar) 85%, var(--foreground)); }
+.chart-column[data-active="true"] .chart-bar { filter: brightness(1.08); }
 .chart-amount {
   position: absolute;
   transform: translate(-50%, calc(-100% - 6px));
@@ -170,7 +170,7 @@ svg { flex-shrink: 0; }
 .chart-heading { flex-wrap: wrap; }
 .chart-periods { display: flex; gap: 2px; padding: 3px; margin-left: auto; border: 1px solid #e9e3e8; border-radius: 7px; background: #f6f2f5; }
 .chart-periods button { height: 28px; padding-inline: 10px; font-size: 11px; color: var(--panel-text-secondary); }
-.chart-periods button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.chart-periods button[aria-pressed="true"] { background: color-mix(in srgb, var(--sales-peak) 85%, var(--card)); color: var(--primary-foreground); }
 .tiny-icon { color: #b29caf; }
 .bestsellers-card { display: flex; flex-direction: column; }
 .card-footer-link { margin: auto 18px 0; border-top: 1px solid #f0edf2; padding: 10px 0; display: flex; justify-content: space-between; align-items: center; color: #9c8092; font-size: 12px; text-decoration: none; }

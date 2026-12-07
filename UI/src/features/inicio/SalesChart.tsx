@@ -17,6 +17,8 @@ export function SalesChart({ series, hoy }: { series?: SerieInicio; hoy: string 
   const [hovered, setHovered] = useState<number | null>(null)
   const titleId = useId()
   const lineFillId = useId()
+  const barFillId = useId()
+  const peakFillId = useId()
   const highestSale = Math.max(0, ...values)
   const max = Math.max(1000, Math.ceil(highestSale / 1000) * 1000)
   const plotLeft = 58
@@ -48,6 +50,14 @@ export function SalesChart({ series, hoy }: { series?: SerieInicio; hoy: string 
         <svg viewBox="0 0 620 230" role="group" aria-labelledby={titleId}>
           <title id={titleId}>Ventas por {period}</title>
           <defs>
+            <linearGradient id={barFillId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--sales-bar)" stopOpacity="0.90" />
+              <stop offset="100%" stopColor="var(--sales-bar)" stopOpacity="0.25" />
+            </linearGradient>
+            <linearGradient id={peakFillId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--sales-peak)" stopOpacity="1" />
+              <stop offset="100%" stopColor="var(--sales-peak)" stopOpacity="0.80" />
+            </linearGradient>
             <linearGradient id={lineFillId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--sales-line)" stopOpacity="0.30" />
               <stop offset="100%" stopColor="var(--sales-line)" stopOpacity="0" />
@@ -85,7 +95,7 @@ export function SalesChart({ series, hoy }: { series?: SerieInicio; hoy: string 
                   setHovered(i)
                 }
               }}>
-              <path className="chart-bar" d={`M ${left} ${baseline} V ${top + radius} q 0 ${-radius} ${radius} ${-radius} h ${barWidth - radius * 2} q ${radius} 0 ${radius} ${radius} V ${baseline} Z`} />
+              <path className="chart-bar" fill={`url(#${isPeak ? peakFillId : barFillId})`} d={`M ${left} ${baseline} V ${top + radius} q 0 ${-radius} ${radius} ${-radius} h ${barWidth - radius * 2} q ${radius} 0 ${radius} ${radius} V ${baseline} Z`} />
               <rect x={center - columnWidth / 2} y="35" width={columnWidth} height="193" fill="transparent" />
               <text x={center} y="219" textAnchor="middle" className="chart-axis" aria-hidden="true">{labels[i]}</text>
             </g>

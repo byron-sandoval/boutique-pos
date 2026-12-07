@@ -35,6 +35,8 @@
 .dashboard-empty, .dashboard-estado { padding: 12px 18px; color: var(--panel-text-secondary); font-size: 13px; }
 .dashboard-estado button { margin-top: 8px; }
 .metric-card .metric-trend { right: 12px; bottom: 9px; max-width: 76px; opacity: .55; }
+.dashboard-page .metric-card:has(.metric-trend) .metric-icon { --metric-accent: var(--sales-bar); }
+.dashboard-page .metric-card .metric-trend { color: var(--sales-bar); opacity: .72; }
 .dashboard-main-grid .sales-chart { max-width: 620px; }
 
 .recent-sales-card .sales-tabs { padding-top: 8px; }
