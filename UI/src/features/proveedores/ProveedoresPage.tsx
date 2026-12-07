@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react'
-import { Pencil, Plus, Power, Save, Truck } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Pencil, Plus, Power, Save, Search, Truck } from 'lucide-react'
 import { api } from '@/api'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -25,11 +25,22 @@ type DialogProps = { onClose: () => void; onSaved: (mensaje: string) => void }
 
 export function ProveedoresPage() {
   const [pagina, setPagina] = useState(0)
+  const [busqueda, setBusqueda] = useState('')
+  const [busquedaAplicada, setBusquedaAplicada] = useState('')
   const [dialogo, setDialogo] = useState<Dialogo | null>(null)
   const [success, setSuccess] = useFlashMessage()
   const cargar = useCallback((signal: AbortSignal) =>
-    api<Page<Proveedor>>(`proveedores?page=${pagina}&size=12&sort=activo,desc&sort=id,desc`, { signal }), [pagina])
+    api<Page<Proveedor>>(`proveedores?page=${pagina}&size=12&sort=activo,desc&sort=id,desc&busqueda=${encodeURIComponent(busquedaAplicada)}`, { signal }), [pagina, busquedaAplicada])
   const { result, reload } = useRemote(cargar)
+
+  useEffect(() => {
+    if (busqueda.trim() === busquedaAplicada) return
+    const espera = window.setTimeout(() => {
+      setPagina(0)
+      setBusquedaAplicada(busqueda.trim())
+    }, 300)
+    return () => window.clearTimeout(espera)
+  }, [busqueda, busquedaAplicada])
 
   function abrir(dialogo: Dialogo) {
     setSuccess('')
@@ -37,7 +48,11 @@ export function ProveedoresPage() {
   }
 
   function alGuardar(mensaje: string) {
-    if (dialogo?.tipo === 'editor' && !dialogo.proveedor) setPagina(0)
+    if (dialogo?.tipo === 'editor' && !dialogo.proveedor) {
+      setPagina(0)
+      setBusqueda('')
+      setBusquedaAplicada('')
+    }
     setSuccess(mensaje)
     setDialogo(null)
     reload()
@@ -54,7 +69,14 @@ export function ProveedoresPage() {
           <span className="business-symbol"><Truck size={20} aria-hidden="true" /></span>
           <div><h2>Listado de proveedores</h2><p>Consulta sus datos de contacto y su estado.</p></div>
         </div>
-        <Button onClick={() => abrir({ tipo: 'editor', proveedor: null })}><Plus size={16} aria-hidden="true" />Nuevo proveedor</Button>
+        <div className="business-toolbar">
+          <Button onClick={() => abrir({ tipo: 'editor', proveedor: null })}><Plus size={16} aria-hidden="true" />Nuevo proveedor</Button>
+        </div>
+      </div>
+      <div className="business-busqueda">
+        <Search size={17} aria-hidden="true" />
+        <input type="search" aria-label="Buscar proveedor por nombre, contacto, teléfono o correo" placeholder="Buscar por nombre, contacto, teléfono o correo…" maxLength={100}
+          value={busqueda} onChange={event => setBusqueda(event.currentTarget.value)} />
       </div>
       {result.status === 'loading' && <p role="status">Cargando proveedores…</p>}
       {result.status === 'error' && <div>
@@ -62,7 +84,7 @@ export function ProveedoresPage() {
         <Button variant="outline" onClick={reload}>Reintentar</Button>
       </div>}
       {result.status === 'ready' && <>
-        {result.data.content.length === 0 ? <p>No hay proveedores en esta página.</p>
+        {result.data.content.length === 0 ? <p>{busquedaAplicada ? 'No se encontraron proveedores con esta búsqueda.' : 'No hay proveedores en esta página.'}</p>
           : <div className="business-table-scroll" role="region" aria-label="Listado de proveedores" tabIndex={0}>
             <table className="business-table">
               <thead><tr>
