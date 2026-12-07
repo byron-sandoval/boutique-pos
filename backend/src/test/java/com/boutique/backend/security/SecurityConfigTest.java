@@ -16,6 +16,8 @@ import com.boutique.backend.usuario.controller.UsuarioController;
 import com.boutique.backend.inventario.controller.KardexController;
 import com.boutique.backend.inventario.service.KardexService;
 import com.boutique.backend.venta.controller.ReporteVentasController;
+import com.boutique.backend.venta.controller.CatalogoVentaController;
+import com.boutique.backend.venta.service.CatalogoVentaService;
 import com.boutique.backend.venta.controller.ReporteGananciasController;
 import com.boutique.backend.venta.service.ReporteGananciasService;
 import com.boutique.backend.venta.service.ReporteVentasService;
@@ -106,6 +108,27 @@ class SecurityConfigTest {
     @AfterEach
     void tearDown() {
         context.close();
+    }
+
+    @Test
+    void catalogoDisponibleParaAdminYCajeroActivosConFiltrosValidados() throws Exception {
+        var catalogo = context.getBean(CatalogoVentaService.class);
+        when(catalogo.listar(any(), any(), any(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(Page.empty());
+        mvc.perform(get("/api/ventas/catalogo")).andExpect(status().isUnauthorized());
+        when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(true,true)));
+        for (String token : List.of("admin-token", "cajero-token")) {
+            mvc.perform(get("/api/ventas/catalogo").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/ventas/catalogo").param("categoriaId","2").param("page","1").param("busqueda","Nike")
+                .header("Authorization","Bearer cajero-token")).andExpect(status().isOk());
+        verify(catalogo).listar("Nike",2L,List.of(),1);
+        mvc.perform(get("/api/ventas/catalogo").param("page","-1").header("Authorization","Bearer cajero-token"))
+            .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/ventas/catalogo").param("busqueda","x".repeat(101)).header("Authorization","Bearer cajero-token"))
+            .andExpect(status().isBadRequest());
+        when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(false,true)));
+        mvc.perform(get("/api/ventas/catalogo").header("Authorization","Bearer cajero-token")).andExpect(status().isForbidden());
     }
 
     @Test
@@ -469,6 +492,8 @@ class SecurityConfigTest {
         @Bean UsuarioAccessService access(UsuarioRepository repository) { return new UsuarioAccessService(repository); }
         @Bean UsuarioService usuarioService() { return mock(UsuarioService.class); }
         @Bean UsuarioController usuarioController(UsuarioService service) { return new UsuarioController(service); }
+        @Bean CatalogoVentaService catalogoVentaService() { return mock(CatalogoVentaService.class); }
+        @Bean CatalogoVentaController catalogoVentaController(CatalogoVentaService service) { return new CatalogoVentaController(service); }
         @Bean KardexService kardexService() { return mock(KardexService.class); }
         @Bean KardexController kardexController(KardexService service) { return new KardexController(service); }
         @Bean ReporteGananciasService reporteGananciasService() { return mock(ReporteGananciasService.class); }
