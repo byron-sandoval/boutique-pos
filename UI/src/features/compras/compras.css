@@ -19,6 +19,8 @@
 
 .compra-form :is(input, select):focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 .compra-form input[readonly] { background: var(--muted); }
+.compra-form .categoria-select-trigger { width: 100%; min-width: 0; height: 36px; padding: 7px 10px; border-radius: 7px; font-size: 13px; text-align: left; }
+.compra-form .categoria-select-trigger > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .compra-form fieldset { min-width: 0; margin-top: 14px; }
 .compra-selector { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; }
 .compra-form .business-table { --compra-altura-campo: 36px; }

@@ -23,6 +23,16 @@ class StockServiceTest {
     }
 
     @Test
+    void contextoYDocumentoUsanLaMismaTransaccionSinAlterarStock() {
+        StockService service=new StockService(repository);
+        service.contextoKardex("VENTA",7L);
+        service.documentarKardex(9L,"F-9");
+        verify(repository).contextoKardex("VENTA",7L);
+        verify(repository).documentarKardex(9L,"F-9");
+        verifyNoMoreInteractions(repository);
+    }
+
+    @Test
     void comunicaDesbordamientoDeStock() {
         when(repository.sumarStock(4L, 1L, 5)).thenReturn(0);
         assertThrows(ConflictoException.class, () -> new StockService(repository).ingresar(4L, 1L, 5));

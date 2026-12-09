@@ -42,8 +42,11 @@ public class UsuarioController {
     private final UsuarioService usuarioService;
 
     @GetMapping
-    public PagedModel<UsuarioResponse> listar(@PageableDefault(size = 20, sort = "id") Pageable pageable) {
-        return new PagedModel<>(usuarioService.listar(pageable));
+    public PagedModel<UsuarioResponse> listar(
+        @RequestParam(defaultValue = "") @Size(max = 100) String busqueda,
+        @PageableDefault(size = 20, sort = "id") Pageable pageable) {
+        return new PagedModel<>(busqueda.isBlank()
+            ? usuarioService.listar(pageable) : usuarioService.listar(busqueda, pageable));
     }
 
     @GetMapping("/roles")

@@ -1,0 +1,29 @@
+.kardex-filtros-card { margin-bottom: 16px; }
+.kardex-filtros { display: grid; grid-template-columns: minmax(180px, 2fr) repeat(2, minmax(120px, 1fr)) minmax(170px, 1.4fr); gap: 12px; }
+.kardex-filtros label { display: grid; min-width: 0; gap: 5px; font-size: 13px; font-weight: 500; }
+.kardex-filtros :is(input,select) { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--card); color: var(--panel-text); font: inherit; }
+.kardex-busqueda > span { position: relative; }
+.kardex-busqueda svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--panel-text-secondary); }
+.kardex-busqueda input { padding-left: 33px; }
+.kardex-filtro-acciones { grid-column: 1 / -1; display: flex; gap: 8px; }
+.kardex-resumen { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; margin-bottom: 16px; }
+.kardex-indicador { display: flex; align-items: center; gap: 12px; padding: 16px; }
+.kardex-indicador > svg { color: var(--accent-foreground); }
+.kardex-indicador span { color: var(--panel-text-secondary); font-size: 13px; }
+.kardex-indicador strong { display: block; margin-top: 3px; font-size: 24px; font-variant-numeric: tabular-nums; }
+.kardex-tabla { min-width: 950px; }
+.kardex-tabla th[scope="row"] { min-width: 170px; }
+.kardex-tabla th[scope="row"] strong { font-weight: 600; }
+.kardex-variante, .kardex-sku { display: block; margin-top: 3px; color: var(--panel-text-secondary); font-size: 12px; font-weight: 400; }
+.kardex-fecha { max-width: 150px; }
+.kardex-tabla .kardex-numero { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kardex-tipo { display: inline-block; padding: 4px 7px; border-radius: 6px; font-size: 12px; white-space: nowrap; }
+.kardex-entrada { color: #07623e; background: #e1f5eb; }
+.kardex-salida { color: #9f1239; background: #fff1f2; }
+.dark .kardex-entrada { color: #86efac; background: #14382a; }
+.dark .kardex-salida { color: #fda4af; background: #3b2028; }
+.kardex-estado { padding: 20px 0; }
+.kardex-page .kardex-exportar { background: #107c41; border-color: #107c41; color: #fff; }
+.kardex-page .kardex-exportar:hover:not(:disabled) { background: #0c6233; border-color: #0c6233; }
+@media (max-width: 1050px) { .kardex-filtros { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 600px) { .kardex-filtros, .kardex-resumen { grid-template-columns: minmax(0,1fr); } }

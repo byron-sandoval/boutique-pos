@@ -81,6 +81,24 @@ test('restablecer exige confirmación y conserva la contraseña sin enviar datos
   assert.throws(() => usuarioPasswordTemporal(formulario({ password })), /no coinciden/)
 })
 
+test('buscar usuarios envía texto codificado y conserva la página y la cancelación', async () => {
+  const llamadas: { path: string; options?: RequestInit }[] = []
+  const servicio = createUsuariosService(async <T>(path: string, options?: RequestInit) => {
+    llamadas.push({ path, options })
+    return {} as T
+  })
+  const signal = new AbortController().signal
+  await servicio.listar(1, signal, '  Ana+ventas@example.com & caja  ')
+  const url = new URL(llamadas[0].path, 'https://prueba.local/')
+  assert.equal(url.searchParams.get('busqueda'), 'Ana+ventas@example.com & caja')
+  assert.equal(url.searchParams.get('page'), '1')
+  assert.equal(url.searchParams.get('size'), '12')
+  assert.deepEqual(url.searchParams.getAll('sort'), ['activo,desc', 'id,desc'])
+  assert.equal(llamadas[0].options?.signal, signal)
+  await servicio.listar(0, signal, '   ')
+  assert.equal(new URL(llamadas[1].path, 'https://prueba.local/').searchParams.has('busqueda'), false)
+})
+
 test('restablecer usa una petición protegida sin incluir la contraseña en la URL ni la confirmación en el cuerpo', async () => {
   const llamadas: { path: string; options?: RequestInit & { readConflictDetail?: boolean } }[] = []
   const servicio = createUsuariosService(async <T>(path: string, options?: RequestInit & { readConflictDetail?: boolean }) => {

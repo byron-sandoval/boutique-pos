@@ -160,8 +160,10 @@ class VentaAnulacionServiceTest {
         when(ventas.saveAndFlush(venta)).thenReturn(venta);
         service.anular(10L, motivo());
         var orden = inOrder(stock);
+        orden.verify(stock).contextoKardex("ANULACION_VENTA", 7L);
         orden.verify(stock).ingresar(4L, 2L, 2);
         orden.verify(stock).ingresar(9L, 2L, 4);
+        orden.verify(stock).documentarKardex(10L, "FAC-000008");
         verifyNoMoreInteractions(stock);
     }
 

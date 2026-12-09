@@ -15,6 +15,17 @@ import org.springframework.data.repository.query.Param;
 
 public interface InventarioRepository extends JpaRepository<Inventario, Long> {
 
+    @Query(value = "select set_config('boutique.kardex_tipo', :tipo, true) || set_config('boutique.kardex_usuario', cast(:usuarioId as text), true)", nativeQuery = true)
+    String contextoKardex(@Param("tipo") String tipo, @Param("usuarioId") Long usuarioId);
+
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+        update movimiento_inventario set documento_id = :documentoId, documento_ref = :referencia
+        where transaccion_id = txid_current() and documento_id is null
+          and tipo = current_setting('boutique.kardex_tipo', true)
+        """, nativeQuery = true)
+    int documentarKardex(@Param("documentoId") Long documentoId, @Param("referencia") String referencia);
+
     @Override
     @EntityGraph(attributePaths = {"variante.producto", "sucursal"})
     Page<Inventario> findAll(Pageable pageable);

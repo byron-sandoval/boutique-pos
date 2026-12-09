@@ -127,7 +127,9 @@ public class IngresoService {
             detalles.add(detalleMapper.toEntity(detalle, ingreso, variantes.get(detalle.varianteId()), montos.get(index)));
         }
         List<DetalleIngreso> guardados = detalleRepository.saveAll(detalles);
+        stockService.contextoKardex("COMPRA", usuario.getId());
         cantidades.forEach((varianteId, cantidad) -> stockService.ingresar(varianteId, sucursal.getId(), cantidad));
+        stockService.documentarKardex(ingreso.getId(), ingreso.getNoDocumento());
         return respuesta(ingreso, guardados);
     }
 
@@ -145,7 +147,9 @@ public class IngresoService {
         for (DetalleIngreso detalle : detalleRepository.findByIngresoIdOrderByIdAsc(id)) {
             acumular(cantidades, detalle.getVariante().getId(), detalle.getCantidad());
         }
+        stockService.contextoKardex("ANULACION_COMPRA", usuario.getId());
         cantidades.forEach((varianteId, cantidad) -> stockService.retirar(varianteId, sucursal.getId(), cantidad));
+        stockService.documentarKardex(ingreso.getId(), ingreso.getNoDocumento());
         ingreso.setActivo(false);
         ingresoRepository.save(ingreso);
     }

@@ -13,6 +13,14 @@ import com.boutique.backend.empresa.entity.Sucursal;
 import com.boutique.backend.empresa.service.EmpresaService;
 import com.boutique.backend.empresa.service.SucursalService;
 import com.boutique.backend.usuario.controller.UsuarioController;
+import com.boutique.backend.inventario.controller.KardexController;
+import com.boutique.backend.inventario.service.KardexService;
+import com.boutique.backend.venta.controller.ReporteVentasController;
+import com.boutique.backend.venta.controller.CatalogoVentaController;
+import com.boutique.backend.venta.service.CatalogoVentaService;
+import com.boutique.backend.venta.controller.ReporteGananciasController;
+import com.boutique.backend.venta.service.ReporteGananciasService;
+import com.boutique.backend.venta.service.ReporteVentasService;
 import com.boutique.backend.usuario.dto.UsuarioResponse;
 import com.boutique.backend.usuario.entity.Usuario;
 import com.boutique.backend.usuario.repository.UsuarioRepository;
@@ -103,8 +111,69 @@ class SecurityConfigTest {
     }
 
     @Test
+    void catalogoDisponibleParaAdminYCajeroActivosConFiltrosValidados() throws Exception {
+        var catalogo = context.getBean(CatalogoVentaService.class);
+        when(catalogo.listar(any(), any(), any(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(Page.empty());
+        mvc.perform(get("/api/ventas/catalogo")).andExpect(status().isUnauthorized());
+        when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(true,true)));
+        for (String token : List.of("admin-token", "cajero-token")) {
+            mvc.perform(get("/api/ventas/catalogo").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/ventas/catalogo").param("categoriaId","2").param("page","1").param("busqueda","Nike")
+                .header("Authorization","Bearer cajero-token")).andExpect(status().isOk());
+        verify(catalogo).listar("Nike",2L,List.of(),1);
+        mvc.perform(get("/api/ventas/catalogo").param("page","-1").header("Authorization","Bearer cajero-token"))
+            .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/ventas/catalogo").param("busqueda","x".repeat(101)).header("Authorization","Bearer cajero-token"))
+            .andExpect(status().isBadRequest());
+        when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(false,true)));
+        mvc.perform(get("/api/ventas/catalogo").header("Authorization","Bearer cajero-token")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void reporteDeVentasRequiereAdminActivoYFechasValidas() throws Exception {
+        String ruta="/api/reportes/ventas?desde=2026-11-01&hasta=2026-11-30";
+        mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+        when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(true,true)));
+        mvc.perform(get(ruta).header("Authorization","Bearer cajero-token")).andExpect(status().isForbidden());
+        var reportes=context.getBean(ReporteVentasService.class);
+        verifyNoInteractions(reportes);
+        mvc.perform(get(ruta).header("Authorization","Bearer admin-token")).andExpect(status().isOk());
+        verify(reportes).consultar(java.time.LocalDate.of(2026,11,1),java.time.LocalDate.of(2026,11,30),null,null,null,"DIA",0,20);
+        mvc.perform(get("/api/reportes/ventas").header("Authorization","Bearer admin-token")).andExpect(status().isBadRequest());
+        when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(false,true)));
+        mvc.perform(get(ruta).header("Authorization","Bearer admin-token")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void gananciasSoloPermitenAdminActivo() throws Exception {
+        String ruta="/api/reportes/ganancias?desde=2026-11-01&hasta=2026-11-30";
+        mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+        when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(true,true)));
+        mvc.perform(get(ruta).header("Authorization","Bearer cajero-token")).andExpect(status().isForbidden());
+        var ganancias=context.getBean(ReporteGananciasService.class);
+        verifyNoInteractions(ganancias);
+        mvc.perform(get(ruta).header("Authorization","Bearer admin-token")).andExpect(status().isOk());
+        verify(ganancias).consultar(java.time.LocalDate.of(2026,11,1),java.time.LocalDate.of(2026,11,30),"DIA",0,20);
+        when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(true,false)));
+        mvc.perform(get(ruta).header("Authorization","Bearer admin-token")).andExpect(status().isForbidden());
+    }
+
+    @Test
     void usuariosRequierenAutenticacionBearer() throws Exception {
         mvc.perform(get("/api/usuarios")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void kardexSoloEsAccesibleAlAdministradorActivo() throws Exception {
+        mvc.perform(get("/api/inventarios/kardex")).andExpect(status().isUnauthorized());
+        when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(true,true)));
+        mvc.perform(get("/api/inventarios/kardex").header("Authorization","Bearer cajero-token"))
+            .andExpect(status().isForbidden());
+        verifyNoInteractions(context.getBean(KardexService.class));
+        mvc.perform(get("/api/inventarios/kardex").header("Authorization","Bearer admin-token"))
+            .andExpect(status().isOk());
     }
 
     @Test
@@ -269,13 +338,14 @@ class SecurityConfigTest {
 
     @Test
     void nombreDeEmpresaSePuedeConsultarDesdeElMenuSegunElAccesoDelUsuario() throws Exception {
-        when(empresaService.nombreConfigurado()).thenReturn("Boutique David");
+        when(empresaService.identidadConfigurada()).thenReturn(new com.boutique.backend.empresa.dto.IdentidadEmpresaResponse("Boutique David", "/logo.png"));
         mvc.perform(get("/api/empresas/nombre")).andExpect(status().isUnauthorized());
 
         when(usuarios.findByKeycloakId("kc-1")).thenReturn(Optional.of(usuario(true, true)));
         mvc.perform(get("/api/empresas/nombre").header("Authorization", "Bearer cajero-token"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.nombre").value("Boutique David"))
+            .andExpect(jsonPath("$.logoUrl").value("/logo.png"))
             .andExpect(jsonPath("$.ruc").doesNotExist());
         mvc.perform(get("/api/empresas/42").header("Authorization", "Bearer cajero-token"))
             .andExpect(status().isForbidden());
@@ -422,6 +492,14 @@ class SecurityConfigTest {
         @Bean UsuarioAccessService access(UsuarioRepository repository) { return new UsuarioAccessService(repository); }
         @Bean UsuarioService usuarioService() { return mock(UsuarioService.class); }
         @Bean UsuarioController usuarioController(UsuarioService service) { return new UsuarioController(service); }
+        @Bean CatalogoVentaService catalogoVentaService() { return mock(CatalogoVentaService.class); }
+        @Bean CatalogoVentaController catalogoVentaController(CatalogoVentaService service) { return new CatalogoVentaController(service); }
+        @Bean KardexService kardexService() { return mock(KardexService.class); }
+        @Bean KardexController kardexController(KardexService service) { return new KardexController(service); }
+        @Bean ReporteGananciasService reporteGananciasService() { return mock(ReporteGananciasService.class); }
+        @Bean ReporteGananciasController reporteGananciasController(ReporteGananciasService service) { return new ReporteGananciasController(service); }
+        @Bean ReporteVentasService reporteVentasService() { return mock(ReporteVentasService.class); }
+        @Bean ReporteVentasController reporteVentasController(ReporteVentasService service) { return new ReporteVentasController(service); }
         @Bean EmpresaService empresaService() { return mock(EmpresaService.class); }
         @Bean SucursalService sucursalService() { return mock(SucursalService.class); }
         @Bean EmpresaController empresaController(EmpresaService service) { return new EmpresaController(service); }

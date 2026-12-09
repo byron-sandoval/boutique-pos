@@ -10,6 +10,8 @@ import com.boutique.backend.shared.exception.RecursoNoEncontradoException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.PageRequest;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -25,6 +27,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -58,6 +61,25 @@ class ProveedorControllerTest {
     @AfterEach
     void tearDown() {
         validator.close();
+    }
+
+    @Test
+    void buscaConPaginacionYOrdenSolicitados() throws Exception {
+        when(service.listar(eq("correo"), any(Pageable.class))).thenAnswer(invocation ->
+            new PageImpl<>(List.of(response(true)), invocation.getArgument(1), 13));
+        mvc.perform(get("/api/proveedores").param("busqueda", "correo").param("page", "1").param("size", "12")
+                .param("sort", "activo,desc", "id,desc"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.page.number").value(1))
+            .andExpect(jsonPath("$.page.totalElements").value(13));
+        verify(service).listar("correo", PageRequest.of(1, 12, Sort.by(Sort.Order.desc("activo"), Sort.Order.desc("id"))));
+    }
+
+    @Test
+    void rechazaBusquedaDemasiadoLarga() throws Exception {
+        mvc.perform(get("/api/proveedores").param("busqueda", "x".repeat(101)))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
     }
 
     @Test

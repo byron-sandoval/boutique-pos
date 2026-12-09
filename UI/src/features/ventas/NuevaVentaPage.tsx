@@ -1,8 +1,9 @@
-import { useId, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 import { Banknote, Check, CheckCircle, Coins, CreditCard, Image, Minus, Package, Plus, Printer, Search, ShoppingBag, ShoppingCart, Tag, Trash2, UserRound, UserRoundSearch } from 'lucide-react'
 import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { CategoriaSelect } from '@/components/catalogo/CategoriaSelect'
 import { RecordDialog } from '@/features/empresa/RecordDialog'
 import { useRemote, useSave } from '@/features/empresa/hooks'
 import { tonoVariante } from '@/features/productos/colores-variantes'
@@ -12,6 +13,8 @@ import type { ArticuloVenta, ClienteVenta, PuntoVenta, VarianteDisponible } from
 import { TicketVenta } from './TicketVenta'
 import type { DatosTicket } from './TicketVenta'
 import { calcularCobro, convertirDolares, leerImporte } from './importes'
+import { useCatalogoVenta } from './useCatalogoVenta'
+import type { ReinicioCatalogo } from './useCatalogoVenta'
 import './ventas.css'
 
 const moneda = new Intl.NumberFormat('es-NI', { style: 'currency', currency: 'NIO', currencyDisplay: 'narrowSymbol' })
@@ -21,8 +24,10 @@ const normalizar = (texto: string | null) => (texto ?? '').normalize('NFD').repl
 type Seleccion = { varianteId: number; cantidad: number }
 type Linea = Seleccion & { articulo: ArticuloVenta; variante: VarianteDisponible; bruto: number }
 
+const cargarPuntoInicial = (signal: AbortSignal) => cargarPuntoVenta(signal)
+
 export function NuevaVentaPage() {
-  const { result, reload } = useRemote(cargarPuntoVenta)
+  const { result, reload } = useRemote(cargarPuntoInicial)
 
   return <div className="venta-page">
     {result.status === 'loading' && <p role="status">Cargando punto de venta…</p>}
@@ -57,8 +62,21 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
   const cobrar = useSave()
   const actualizar = useSave()
 
+  const [reinicioCatalogo, setReinicioCatalogo] = useState<ReinicioCatalogo>({ inicial: puntoInicial.catalogo })
+  const recibirArticulos = useCallback((nuevos: ArticuloVenta[]) => {
+    setPunto(actual => {
+      const cache = new Map(actual.articulos.map(articulo => [articulo.id, articulo]))
+      for (const articulo of nuevos) {
+        const previo = cache.get(articulo.id)
+        cache.set(articulo.id, { ...articulo, variantes: [...new Map([...(previo?.variantes ?? []), ...articulo.variantes]
+          .map(variante => [variante.id, variante])).values()] })
+      }
+      return { ...actual, articulos: [...cache.values()] }
+    })
+  }, [])
+  const { observarLimite, ...catalogo } = useCatalogoVenta(busqueda.trim(), categoria, reinicioCatalogo, recibirArticulos)
   const consulta = normalizar(busqueda.trim())
-  const articulos = punto.articulos.flatMap(articulo => {
+  const articulos = catalogo.articulos.flatMap(articulo => {
     if (categoria && String(articulo.categoriaId) !== categoria) return []
     if ([articulo.nombre, articulo.codigo].some(valor => normalizar(valor).includes(consulta))) return [articulo]
     const variantes = articulo.variantes.filter(variante =>
@@ -100,7 +118,7 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
 
   function actualizarCatalogo() {
     setAviso('')
-    void actualizar.save(() => cargarPuntoVenta(new AbortController().signal), datos => {
+    void actualizar.save(() => cargarPuntoVenta(new AbortController().signal, [...new Set(lineas.map(linea => linea.articulo.id))]), datos => {
       cobrar.clearError()
       const stock = new Map(datos.articulos.flatMap(articulo => articulo.variantes.map(variante => [variante.id, variante.stock] as const)))
       const revisado = datos.sucursalId !== punto.sucursalId ? [] : carrito.flatMap(linea => {
@@ -110,6 +128,7 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
       if (JSON.stringify(revisado) !== JSON.stringify(carrito)) setAviso('Ajustamos el carrito a las existencias disponibles.')
       setCarrito(revisado)
       setPunto(datos)
+      setReinicioCatalogo({ inicial: datos.catalogo })
       if (!datos.series.some(factura => factura.id === serieId)) setSerieId(datos.series[0]?.id ?? 0)
       if (!datos.clientes.some(persona => persona.id === clienteId)) setClienteId(null)
     })
@@ -148,12 +167,13 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
       }
     }, resultado => {
       const vendidos = new Map(carrito.map(linea => [linea.varianteId, linea.cantidad]))
-      setPunto(anterior => ({ ...anterior, articulos: anterior.articulos.flatMap(articulo => {
+      setPunto(anterior => ({ ...anterior, catalogo: null, articulos: anterior.articulos.flatMap(articulo => {
         const disponibles = articulo.variantes.map(variante => ({
           ...variante, stock: variante.stock - (vendidos.get(variante.id) ?? 0),
         })).filter(variante => variante.stock > 0)
         return disponibles.length ? [{ ...articulo, variantes: disponibles }] : []
       }) }))
+      setReinicioCatalogo({ inicial: null })
       limpiar()
       setCobrando(false)
       setTicket({
@@ -173,16 +193,13 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
         <div className="venta-busqueda">
           <Search size={18} aria-hidden="true" />
           <input aria-label="Buscar producto" placeholder="Buscar por nombre, SKU o código de barras…"
-            value={busqueda} onChange={event => setBusqueda(event.target.value)} />
+            maxLength={100} value={busqueda} onChange={event => setBusqueda(event.target.value)} />
         </div>
-        <select aria-label="Categoría" value={categoria} onChange={event => setCategoria(event.target.value)}>
-          <option value="">Todas las categorías</option>
-          {punto.categorias.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}
-        </select>
+        <CategoriaSelect categorias={punto.categorias} value={categoria} onChange={setCategoria} label="Categoría" />
       </div>
       {aviso && <p role="status" className="notice">{aviso}</p>}
       {actualizar.error && <p role="alert" className="notice error">{actualizar.error}</p>}
-      {!articulos.length && <p className="venta-vacio">No hay productos disponibles que coincidan con la búsqueda.</p>}
+      {!catalogo.cargando && !catalogo.error && !articulos.length && <p className="venta-vacio">No hay productos disponibles que coincidan con la búsqueda.</p>}
       <div className="venta-productos">
         {articulos.map(articulo => <TarjetaProducto key={articulo.id} articulo={articulo}
           disabled={actualizar.busy || articulo.variantes.every(variante =>
@@ -190,6 +207,12 @@ function Mostrador({ puntoInicial }: { puntoInicial: PuntoVenta }) {
           if (articulo.variantes.length === 1) ajustarCantidad(articulo.variantes[0], 1)
           else setArticuloElegido(articulo)
         }} />)}
+      </div>
+      {catalogo.cargando && <p role="status">Cargando productos…</p>}
+      {catalogo.error && <p className="notice error" role="alert">{catalogo.error}</p>}
+      <div ref={observarLimite}>
+        {catalogo.hayMas && <Button type="button" variant="outline" disabled={catalogo.cargando || actualizar.busy}
+          onClick={catalogo.cargarMas}>{catalogo.error ? 'Reintentar productos' : 'Cargar más productos'}</Button>}
       </div>
     </section>
     <aside className="venta-derecha" aria-label="Cliente y carrito">

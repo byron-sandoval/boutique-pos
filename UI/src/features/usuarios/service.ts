@@ -7,8 +7,8 @@ export function createUsuariosService(request: Request) {
   const escribir = <T>(path: string, method: string, datos: unknown) =>
     request<T>(path, { method, body: JSON.stringify(datos), readConflictDetail: true })
   return {
-    listar: (pagina: number, signal: AbortSignal) => request<Page<Usuario>>(
-      `usuarios?page=${pagina}&size=12&sort=activo,desc&sort=id,desc`, { signal }),
+    listar: (pagina: number, signal: AbortSignal, busqueda = '') => request<Page<Usuario>>(
+      `usuarios?page=${pagina}&size=12&sort=activo,desc&sort=id,desc${busqueda.trim() ? `&busqueda=${encodeURIComponent(busqueda.trim())}` : ''}`, { signal }),
     roles: (ids: number[], signal: AbortSignal) => request<RolesUsuarios>(`usuarios/roles?ids=${ids.join(',')}`, { signal }),
     crear: (datos: UsuarioAlta) => escribir<Usuario>('usuarios', 'POST', datos),
     actualizar: (id: number, datos: UsuarioPerfil) => escribir<Usuario>(`usuarios/${id}`, 'PUT', datos),

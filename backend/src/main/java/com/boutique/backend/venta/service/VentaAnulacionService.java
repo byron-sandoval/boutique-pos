@@ -77,7 +77,9 @@ public class VentaAnulacionService {
             .setScale(2, RoundingMode.HALF_UP);
         cajaService.validarAnulacion(caja, venta, importeBase);
         cajaService.anularVenta(caja, importeBase, venta.getMetodoPago());
+        stockService.contextoKardex("ANULACION_VENTA", usuario.getId());
         cantidades.forEach((varianteId, cantidad) -> stockService.ingresar(varianteId, venta.getSucursal().getId(), cantidad));
+        stockService.documentarKardex(venta.getId(), venta.getNumeroFactura());
         venta.setEstado(EstadoVenta.ANULADA);
         venta.setMotivoAnulacion(request.motivo().trim());
         venta.setAnuladaEn(Instant.now());

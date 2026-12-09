@@ -4,6 +4,7 @@ import { Barcode, Banknote, Coins, Download, Eye, Layers3, Package, Pencil, Plus
 import type { LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { CategoriaSelect } from '@/components/catalogo/CategoriaSelect'
 import { RecordDialog } from '@/features/empresa/RecordDialog'
 import { useRemote, useSave } from '@/features/empresa/hooks'
 import { useFlashMessage } from '@/lib/use-flash-message'
@@ -109,16 +110,13 @@ export function ProductosPage({ puedeEditar }: { puedeEditar: boolean }) {
                 setBusqueda(event.currentTarget.value)
               }} />
           </div>
-          <select aria-label="Filtrar por categoría" className="h-8 rounded-lg border border-border bg-card px-2.5 text-sm"
+          <CategoriaSelect categorias={referencias?.categorias ?? []} compacto
             value={filtro.categoriaId} disabled={!referencias?.categorias.length}
-            onChange={event => {
+            onChange={categoriaId => {
               setErrorExportacion('')
               setIndicePagina(0)
-              setFiltro({ categoriaId: event.currentTarget.value, busqueda: textoBusqueda })
-            }}>
-            <option value="">Todas las categorías</option>
-            {referencias?.categorias.map(categoria => <option key={categoria.id} value={categoria.id}>{categoria.nombre}</option>)}
-          </select>
+              setFiltro({ categoriaId, busqueda: textoBusqueda })
+            }} />
           <Button className="bg-[#016F3E] text-white hover:bg-[#005C33]"
             disabled={exportando || !referencias || !totalProductos || textoBusqueda !== filtro.busqueda}
             onClick={() => void descargarExcel()}><Download size={16} aria-hidden="true" />{exportando ? 'Exportando…' : 'Exportar a Excel'}</Button>

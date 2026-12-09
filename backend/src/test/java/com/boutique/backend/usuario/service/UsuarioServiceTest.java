@@ -20,6 +20,9 @@ import com.boutique.backend.usuario.repository.UsuarioRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -55,6 +58,32 @@ class UsuarioServiceTest {
     void setUp() {
         service = new UsuarioService(usuarios, sucursales, new UsuarioMapper(), keycloak);
         TransactionSynchronizationManager.initSynchronization();
+    }
+
+    @Test
+    void buscaSinMayusculasEnLosCamposYConservaPaginacionYOrden() {
+        var pageable = PageRequest.of(1, 12, Sort.by(Sort.Order.desc("activo"), Sort.Order.desc("id")));
+        when(usuarios.findByNombreContainingIgnoreCaseOrApellidoContainingIgnoreCaseOrUsernameContainingIgnoreCaseOrEmailContainingIgnoreCase("Correo", "Correo", "Correo", "Correo", pageable))
+            .thenReturn(new PageImpl<>(List.of(usuario()), pageable, 13));
+
+        var resultado = service.listar("  Correo  ", pageable);
+
+        assertEquals(5L, resultado.getContent().getFirst().id());
+        assertEquals(1, resultado.getNumber());
+        assertEquals(13, resultado.getTotalElements());
+        assertEquals(pageable.getSort(), resultado.getSort());
+        verify(usuarios, never()).findAll(any(org.springframework.data.domain.Pageable.class));
+        verifyNoInteractions(keycloak);
+    }
+
+    @Test
+    void busquedaVaciaONulaConservaListadoCompleto() {
+        var pageable = PageRequest.of(0, 12);
+        when(usuarios.findAll(pageable)).thenReturn(new PageImpl<>(List.of(usuario()), pageable, 1));
+        for (String texto : new String[] { null, "", "   " }) {
+            assertEquals(1, service.listar(texto, pageable).getTotalElements());
+        }
+        verifyNoInteractions(keycloak);
     }
 
     @Test

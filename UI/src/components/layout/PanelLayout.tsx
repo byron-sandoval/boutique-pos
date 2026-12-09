@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { LogOut, Menu } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ type Props = {
   name: string
   welcomeName?: string
   nombreEmpresa: string
+  logoUrl?: string | null
   roles: string[]
   path: string
   onLogout: () => void
@@ -18,21 +19,20 @@ type Props = {
   children: ReactNode
 }
 
-export function PanelLayout({ name, welcomeName, nombreEmpresa, roles, path, onLogout, loggingOut, children }: Props) {
+export function PanelLayout({ name, welcomeName, nombreEmpresa, logoUrl, roles, path, onLogout, loggingOut, children }: Props) {
   const mobileMenu = useRef<HTMLDialogElement>(null)
   const logoutDialog = useRef<HTMLDialogElement>(null)
   const logoutTitleId = useId()
   const logoutDescriptionId = useId()
-  const [collapsed, setCollapsed] = useState(false)
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('').toUpperCase()
-  const sidebarProps = { roles, path, nombreEmpresa }
+  const sidebarProps = { roles, path, nombreEmpresa, logoUrl }
 
-  return <div className={`panel-shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
+  return <div className="panel-shell">
     <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus() }}>Saltar al contenido</a>
-    <aside className="desktop-sidebar"><Sidebar {...sidebarProps} collapsed={collapsed} onToggle={() => setCollapsed(value => !value)} /></aside>
+    <aside className="desktop-sidebar"><Sidebar {...sidebarProps} /></aside>
     <dialog ref={mobileMenu} className="mobile-sidebar" aria-label="Menú principal" onClick={event => { if (event.target === event.currentTarget) mobileMenu.current?.close() }}>
       <div className="mobile-sidebar-content">
-        <Sidebar {...sidebarProps} onToggle={() => mobileMenu.current?.close()} toggleLabel="Cerrar menú" onNavigate={() => mobileMenu.current?.close()} />
+        <Sidebar {...sidebarProps} onClose={() => mobileMenu.current?.close()} onNavigate={() => mobileMenu.current?.close()} />
       </div>
     </dialog>
     <div className="panel-body">

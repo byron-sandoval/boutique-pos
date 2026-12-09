@@ -8,6 +8,7 @@ import com.boutique.backend.proveedor.dto.ProveedorResponse;
 import com.boutique.backend.proveedor.service.ProveedorService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -34,8 +36,11 @@ public class ProveedorController {
     private final ProveedorService proveedorService;
 
     @GetMapping
-    public PagedModel<ProveedorResponse> listar(@PageableDefault(size = 20, sort = "id") Pageable pageable) {
-        return new PagedModel<>(proveedorService.listar(pageable));
+    public PagedModel<ProveedorResponse> listar(
+        @RequestParam(defaultValue = "") @Size(max = 100) String busqueda,
+        @PageableDefault(size = 20, sort = "id") Pageable pageable) {
+        return new PagedModel<>(busqueda.isBlank()
+            ? proveedorService.listar(pageable) : proveedorService.listar(busqueda, pageable));
     }
 
     @GetMapping("/{id}")

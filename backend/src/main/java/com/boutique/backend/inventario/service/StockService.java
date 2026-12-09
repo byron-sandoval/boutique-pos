@@ -14,6 +14,14 @@ public class StockService {
 
     private final InventarioRepository inventarioRepository;
 
+    public void contextoKardex(String tipo, Long usuarioId) {
+        inventarioRepository.contextoKardex(tipo, usuarioId);
+    }
+
+    public void documentarKardex(Long documentoId, String referencia) {
+        inventarioRepository.documentarKardex(documentoId, referencia);
+    }
+
     public void ingresar(Long varianteId, Long sucursalId, int cantidad) {
         validarCantidad(cantidad);
         if (inventarioRepository.sumarStock(varianteId, sucursalId, cantidad) != 1) {

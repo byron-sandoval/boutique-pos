@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Check, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { RecordDialog } from '@/features/empresa/RecordDialog'
@@ -6,6 +6,8 @@ import { useSave } from '@/features/empresa/hooks'
 import { abreviaturaColorVariante, coloresVariante, tonoVariante } from './colores-variantes'
 import { guardarLoteVariantes } from './data'
 import type { ProductoReferencia } from './data'
+
+const ProductoSelect = lazy(() => import('@/components/catalogo/ProductoSelect').then(modulo => ({ default: modulo.ProductoSelect })))
 
 type Fila = { id: number; talla: string | null; color: string | null; sku: string }
 
@@ -67,12 +69,10 @@ export function VarianteLoteDialog({ productos, productoInicial, onClose, onSave
     }}>
       <fieldset className="space-y-4">
         <div className="business-fields">
-          <label className="business-field-wide">Producto
-            <select value={productoId} onChange={event => setProductoId(event.currentTarget.value)} required>
-              <option value="">Selecciona un producto</option>
-              {productos.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}
-            </select>
-          </label>
+          <Suspense fallback={<label className="business-field-wide">Producto<input disabled placeholder="Cargando selector…" /></label>}>
+            <ProductoSelect productos={productos} value={productoId} disabled={busy || !productos.length} required
+              className="business-field-wide" onChange={setProductoId} />
+          </Suspense>
         </div>
         <div className="space-y-2">
           <p id="lote-colores" className="text-xs font-medium">Colores</p>

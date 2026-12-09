@@ -2,9 +2,7 @@ import { api } from '@/api'
 import { listarPaginas } from '@/api/paginas'
 import { obtenerCajaActual } from '@/features/caja/data'
 import type { Page } from '@/features/empresa/model'
-import type { Existencia } from '@/features/inventario/data'
 import { informarStockActualizado } from '@/features/inventario/data'
-import { listarProductos, listarVariantes } from '@/features/productos/data'
 import type { Producto, Referencia, VarianteProducto } from '@/features/productos/data'
 
 export type ClienteVenta = {
@@ -17,7 +15,7 @@ export type ClienteVenta = {
 }
 type SerieVenta = { id: number; prefijo: string }
 export type VarianteDisponible = VarianteProducto & { stock: number }
-export type ArticuloVenta = Producto & { variantes: VarianteDisponible[] }
+export type ArticuloVenta = Pick<Producto, 'id' | 'categoriaId' | 'codigo' | 'nombre' | 'marca' | 'precio' | 'imagenUrl' | 'activo'> & { variantes: VarianteDisponible[] }
 export type EmisorTicket = {
   nombre: string
   eslogan?: string | null
@@ -44,39 +42,33 @@ export type VentaRegistrada = {
   detalles: { id: number; varianteId: number; cantidad: number; precioUnitario: number }[]
 }
 
-export async function cargarPuntoVenta(signal: AbortSignal) {
+export function cargarCatalogoVenta(pagina: number, busqueda: string, categoriaId: string, signal: AbortSignal, productoIds: number[] = []) {
+  const params = new URLSearchParams({ page: String(pagina) })
+  if (busqueda.trim()) params.set('busqueda', busqueda.trim())
+  if (categoriaId) params.set('categoriaId', categoriaId)
+  if (productoIds.length) params.set('productoIds', productoIds.join(','))
+  return api<Page<ArticuloVenta>>(`ventas/catalogo?${params}`, { signal })
+}
+
+export async function cargarPuntoVenta(signal: AbortSignal, productosCarrito: number[] = []) {
   const [caja, config] = await Promise.all([
     obtenerCajaActual(signal),
     api<{ sucursalId: number; monedaId: number; porcentajeIva: number; emisor?: EmisorTicket; tipoCambioDolar?: number | null }>(
       'ventas/configuracion', { signal, readConflictDetail: true }),
   ])
   const sucursalId = caja?.sucursalId ?? config.sucursalId
-  const [series, productos, variantes, inventario, categorias, clientes] = await Promise.all([
+  const [series, catalogo, categorias, clientes, seleccion] = await Promise.all([
     listarPaginas(pagina => api<Page<SerieVenta>>(
       `series-factura?sucursalId=${sucursalId}&activa=true&page=${pagina}&size=100&sort=id,asc`, { signal }), signal),
-    listarProductos({ categoriaId: '', busqueda: '' }, signal),
-    listarVariantes('', signal),
-    listarPaginas(pagina => api<Page<Existencia>>(
-      `inventarios?sucursalId=${sucursalId}&page=${pagina}&size=100&sort=id,asc`, { signal }), signal),
+    cargarCatalogoVenta(0, '', '', signal),
     listarPaginas(pagina => api<Page<Referencia>>(
       `categorias?page=${pagina}&size=100&sort=nombre,asc&sort=id,asc`, { signal }), signal),
     listarPaginas(pagina => api<Page<ClienteVenta>>(
       `clientes?page=${pagina}&size=100&sort=nombre,asc&sort=id,asc`, { signal }), signal),
+    productosCarrito.length ? listarPaginas(pagina => cargarCatalogoVenta(pagina, '', '', signal, productosCarrito), signal) : Promise.resolve([]),
   ])
-  const existencias = new Map(inventario.map(fila => [fila.varianteId, fila.stock]))
-  const variantesPorProducto = new Map<number, VarianteDisponible[]>()
-  for (const variante of variantes) {
-    const stock = existencias.get(variante.id) ?? 0
-    if (!variante.activo || stock <= 0) continue
-    const disponibles = variantesPorProducto.get(variante.productoId) ?? []
-    disponibles.push({ ...variante, stock })
-    variantesPorProducto.set(variante.productoId, disponibles)
-  }
-  const articulos: ArticuloVenta[] = productos.flatMap(producto => {
-    const disponibles = variantesPorProducto.get(producto.id)
-    return producto.activo && disponibles ? [{ ...producto, variantes: disponibles }] : []
-  })
-  return { caja, sucursalId, config, series, articulos, categorias, clientes: clientes.filter(cliente => cliente.activo) }
+  const articulos = [...new Map([...catalogo.content, ...seleccion].map(articulo => [articulo.id, articulo])).values()]
+  return { caja, sucursalId, config, series, articulos, catalogo: catalogo as Page<ArticuloVenta> | null, categorias, clientes: clientes.filter(cliente => cliente.activo) }
 }
 
 export type PuntoVenta = Awaited<ReturnType<typeof cargarPuntoVenta>>

@@ -4,6 +4,7 @@ import java.net.URI;
 
 import com.boutique.backend.empresa.dto.EmpresaRequest;
 import com.boutique.backend.empresa.dto.EmpresaResponse;
+import com.boutique.backend.empresa.dto.IdentidadEmpresaResponse;
 import com.boutique.backend.empresa.service.EmpresaService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
@@ -35,11 +36,9 @@ public class EmpresaController {
 
     @GetMapping("/nombre")
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_CAJERO')")
-    public NombreEmpresaResponse nombre() {
-        return new NombreEmpresaResponse(empresaService.nombreConfigurado());
+    public IdentidadEmpresaResponse nombre() {
+        return empresaService.identidadConfigurada();
     }
-
-    public record NombreEmpresaResponse(String nombre) {}
 
     @GetMapping
     public PagedModel<EmpresaResponse> listar(@PageableDefault(size = 20, sort = "id") Pageable pageable) {

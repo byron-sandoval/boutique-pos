@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react'
-import { KeyRound, Pencil, Plus, Power, Save, UsersRound } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { KeyRound, Pencil, Plus, Power, Save, Search, UsersRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { RecordDialog } from '@/features/empresa/RecordDialog'
@@ -18,9 +18,11 @@ type DialogProps = { onClose: () => void; onSaved: (mensaje: string) => void }
 
 export function UsuariosPage({ usuarioActualKeycloakId }: { usuarioActualKeycloakId: string | null }) {
   const [pagina, setPagina] = useState(0)
+  const [busqueda, setBusqueda] = useState('')
+  const [busquedaAplicada, setBusquedaAplicada] = useState('')
   const [dialogo, setDialogo] = useState<Dialogo | null>(null)
   const [success, setSuccess] = useFlashMessage()
-  const cargar = useCallback((signal: AbortSignal) => usuariosService.listar(pagina, signal), [pagina])
+  const cargar = useCallback((signal: AbortSignal) => usuariosService.listar(pagina, signal, busquedaAplicada), [pagina, busquedaAplicada])
   const { result, reload } = useRemote(cargar)
   const { result: referencias } = useRemote(cargarSucursalesUsuarios)
   const sucursales = referencias.status === 'ready' ? referencias.data : null
@@ -29,13 +31,26 @@ export function UsuariosPage({ usuarioActualKeycloakId }: { usuarioActualKeycloa
     ? usuariosService.roles(ids.split(',').map(Number), signal) : Promise.resolve<RolesUsuarios>({}), [ids])
   const { result: roles } = useRemote(cargarRoles)
 
+  useEffect(() => {
+    if (busqueda.trim() === busquedaAplicada) return
+    const espera = window.setTimeout(() => {
+      setPagina(0)
+      setBusquedaAplicada(busqueda.trim())
+    }, 300)
+    return () => window.clearTimeout(espera)
+  }, [busqueda, busquedaAplicada])
+
   function abrir(dialogo: Dialogo) {
     setSuccess('')
     setDialogo(dialogo)
   }
 
   function alGuardar(mensaje: string) {
-    if (dialogo?.tipo === 'editor' && !dialogo.usuario) setPagina(0)
+    if (dialogo?.tipo === 'editor' && !dialogo.usuario) {
+      setPagina(0)
+      setBusqueda('')
+      setBusquedaAplicada('')
+    }
     setDialogo(null)
     setSuccess(mensaje)
     reload()
@@ -58,6 +73,11 @@ export function UsuariosPage({ usuarioActualKeycloakId }: { usuarioActualKeycloa
           </Button>
         </div>
       </div>
+      <div className="business-busqueda">
+        <Search size={17} aria-hidden="true" />
+        <input type="search" aria-label="Buscar usuario por nombre, usuario o correo" placeholder="Buscar por nombre, usuario o correo…" maxLength={100}
+          value={busqueda} onChange={event => setBusqueda(event.currentTarget.value)} />
+      </div>
       {referencias.status === 'loading' && <p role="status">Cargando sucursales…</p>}
       {referencias.status === 'error' && <p className="notice error" role="alert">{referencias.message}</p>}
       {sucursales && !sucursales.some(sucursal => sucursal.activa) && <p className="notice">Necesitas una sucursal activa para registrar usuarios.</p>}
@@ -65,7 +85,7 @@ export function UsuariosPage({ usuarioActualKeycloakId }: { usuarioActualKeycloa
       {result.status === 'error' && <div><p className="notice error" role="alert">{result.message}</p><Button variant="outline" onClick={reload}>Reintentar</Button></div>}
       {ids && roles.status === 'error' && <p className="notice error" role="alert">No se pudieron consultar los roles. Recarga la página para reintentar.</p>}
       {result.status === 'ready' && <>
-        {result.data.content.length === 0 ? <p>No hay usuarios en esta página.</p>
+        {result.data.content.length === 0 ? <p>{busquedaAplicada ? 'No se encontraron usuarios con esta búsqueda.' : 'No hay usuarios en esta página.'}</p>
           : <div className="business-table-scroll" role="region" aria-label="Listado de usuarios" tabIndex={0}>
             <table className="business-table">
               <thead><tr><th scope="col">Usuario</th><th scope="col">Nombre</th><th scope="col">Cédula</th><th scope="col">Rol</th><th scope="col">Correo</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
