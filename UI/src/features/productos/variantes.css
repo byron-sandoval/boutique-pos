@@ -1,0 +1,67 @@
+.variante-producto-filtro { width: 280px; max-width: 100%; }
+
+.variante-color-muestra {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  border: 1px solid color-mix(in srgb, var(--foreground) 40%, transparent);
+  border-radius: 50%;
+}
+
+.dark .variante-color-opcion {
+  background: var(--secondary);
+  border-color: var(--border);
+}
+
+.dark .variante-color-opcion:hover {
+  background: color-mix(in srgb, var(--secondary) 92%, var(--foreground));
+}
+
+.variante-color-opcion[aria-pressed="true"] {
+  border-color: var(--ring);
+}
+
+.variante-color-check {
+  visibility: hidden;
+  color: var(--primary);
+}
+
+.variante-color-opcion[aria-pressed="true"] .variante-color-check {
+  visibility: visible;
+}
+
+.dark .variante-color-check {
+  color: var(--ring);
+}
+
+.variante-lote-encabezado,
+.variante-lote-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 14px;
+}
+.variante-lote-encabezado {
+  padding-bottom: 8px;
+  color: var(--panel-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+.variante-lote-filas { margin: 0; padding: 0; list-style: none; }
+.variante-lote-fila { padding-block: 10px; border-top: 1px solid var(--border); }
+.variante-lote-identidad { min-width: 0; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.variante-lote-color { display: flex; align-items: center; gap: 5px; }
+.variante-lote-talla { display: block; color: var(--panel-text-secondary); }
+.variante-lote-campo { display: grid; min-width: 0; gap: 4px; font-size: 12px; font-weight: 500; }
+.variante-lote-revision .variante-lote-campo input { min-width: 0; padding: 6px 10px; }
+.variante-lote-fila .variante-lote-quitar { color: #be123c; }
+.variante-lote-fila .variante-lote-quitar:hover { color: #9f1239; background: #fff1f2; }
+.dark .variante-lote-fila .variante-lote-quitar { color: #ff526b; }
+.dark .variante-lote-fila .variante-lote-quitar:hover { color: #fda4af; background: #3b2028; }
+@media (max-width: 639px) {
+  .variante-lote-encabezado { display: none; }
+  .variante-lote-fila { grid-template-columns: minmax(0, 1fr) 32px; gap: 8px 12px; padding-block: 12px; }
+  .variante-lote-campo { grid-column: 1 / -1; }
+  .variante-lote-quitar { grid-column: 2; grid-row: 1; }
+}

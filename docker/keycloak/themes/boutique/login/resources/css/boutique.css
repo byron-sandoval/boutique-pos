@@ -1,0 +1,74 @@
+/* Tema visual: conserva los formularios y la autenticación originales de Keycloak. */
+:root {
+  --boutique-primary: #9c4e75;
+  --boutique-primary-hover: #803e5f;
+  --boutique-border: #d9cdd5;
+  --boutique-ink: #352130;
+}
+.login-pf body { margin: 0; background: #fcf9fa none; color: var(--boutique-ink); font-family: "Segoe UI", Arial, sans-serif; }
+#kc-header-wrapper { color: var(--boutique-ink); font-size: 25px; font-weight: 650; text-transform: none; }
+.login-pf-page .card-pf { max-width: 400px; border: 1px solid #e5dce2; border-radius: 14px; background: #fff; box-shadow: 0 3px 12px #35213008; }
+#kc-page-title { color: var(--boutique-ink); font-size: 32px; font-weight: 700; letter-spacing: -.8px; line-height: 1.2; }
+.login-pf-page label { color: var(--boutique-ink); }
+.login-pf-page .form-control, .login-pf-page .pf-c-form-control { min-height: 46px; padding: 11px 13px; border: 1px solid var(--boutique-border); border-radius: 7px; background: #fff; color: var(--boutique-ink); font-size: 14px; box-shadow: none; }
+.login-pf-page input::placeholder { color: #756b73; opacity: 1; }
+.login-pf-page .form-control:focus, .login-pf-page .pf-c-form-control:focus { border-color: var(--boutique-primary); outline: none; box-shadow: 0 0 0 2px #9c4e7526; }
+.login-pf-page .pf-c-button.pf-m-primary { min-height: 48px; border-radius: 7px; background: var(--boutique-primary); background-image: none; color: #fff; font-size: 14px; font-weight: 600; box-shadow: none; }
+.login-pf-page .pf-c-button.pf-m-primary:hover, .login-pf-page .pf-c-button.pf-m-primary:focus { background: var(--boutique-primary-hover); }
+.login-pf-page a { color: #803e5f; }
+.login-pf-page a:hover { color: #613048; }
+.login-pf-page #kc-info-wrapper { background: #f3eaf0; }
+/* No se ofrece autorregistro en el tema del POS. */
+#kc-registration-container { display: none; }
+
+/* Sin el script se conserva el formulario original en una columna. */
+.login-pf body.boutique-split-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 100vh; min-height: 100dvh; }
+.boutique-split-layout > .login-pf-page { grid-column: 2; grid-row: 1; align-self: center; min-width: 0; width: 100%; padding: 56px clamp(28px, 5vw, 88px); }
+.boutique-split-layout .login-pf-page .card-pf { width: 100%; margin: 0 auto; padding: 30px 28px; }
+.boutique-split-layout #kc-header { margin: 0 0 22px; padding: 0; }
+.boutique-split-layout #kc-header-wrapper { padding: 0; color: #794460; font-size: 11px; font-weight: 600; letter-spacing: 2.3px; text-align: left; }
+.boutique-split-layout #kc-content-wrapper { margin-top: 32px; }
+.boutique-split-layout .login-pf-header { margin-bottom: 0; }
+.boutique-split-layout #kc-page-title { margin: 0 0 14px; text-align: left; }
+.boutique-login-subtitle { margin: 0; color: #655560; font-size: 14px; line-height: 1.6; text-align: left; }
+.boutique-password-help { margin: 7px 0 0; color: #655560; font-size: 12px; line-height: 1.5; }
+.boutique-split-layout label { margin-bottom: 7px; font-size: 13px; font-weight: 600; }
+.boutique-split-layout .form-group { margin-bottom: 22px; }
+.boutique-split-layout .pf-c-input-group { background: transparent; }
+.boutique-split-layout .pf-c-input-group > input { border-radius: 7px 0 0 7px; }
+.boutique-split-layout .pf-c-input-group > .pf-c-button { min-width: 44px; border: 1px solid var(--boutique-border); border-left: 0; border-radius: 0 7px 7px 0; color: #655560; background: #fff; }
+.boutique-split-layout .pf-c-input-group > .pf-c-button::after { border: none; }
+.boutique-split-layout #kc-form-buttons { margin-top: 28px; margin-bottom: 0; }
+.boutique-login-brand { display: grid; gap: 24px; }
+.boutique-mobile-brand { display: none; }
+.boutique-login-footer { margin-top: 22px; color: #6e5c67; font-size: 12px; line-height: 1.5; text-align: center; }
+
+.boutique-story { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; position: relative; min-width: 0; min-height: 100vh; min-height: 100dvh; padding: 40px clamp(28px, 4.5vw, 76px); overflow: hidden; background: linear-gradient(145deg, #352130, #43263b); color: #fff9fc; }
+.boutique-contours { position: absolute; top: 0; right: -20px; width: 34%; height: 100%; color: #d48fac; opacity: .5; pointer-events: none; }
+.boutique-contours path { stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.boutique-story > :not(.boutique-contours) { position: relative; z-index: 1; }
+.boutique-wordmark { display: flex; align-items: center; gap: 14px; font-size: clamp(17px, 1.5vw, 24px); font-weight: 600; letter-spacing: 3px; }
+.boutique-wordmark > svg { width: 42px; height: 42px; color: #f7e7ef; }
+.boutique-story-content { width: 100%; max-width: 500px; margin: auto 0; padding-block: 56px; }
+.boutique-eyebrow { margin: 0; color: #f0d6e3; font-size: 11px; font-weight: 500; line-height: 1.6; letter-spacing: 2.6px; }
+.boutique-story h2 { margin: 30px 0 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(44px, 4.5vw, 72px); font-weight: 400; line-height: 1.1; letter-spacing: -1.6px; }
+.boutique-story h2 em { color: #e3a3c0; font-weight: 400; }
+.boutique-story-rule { width: 76px; height: 3px; margin-block: 30px 26px; background: #d48fac; border-radius: 2px; }
+.boutique-description { max-width: 340px; margin: 0; color: #f3e4ec; font-size: 15px; line-height: 1.8; }
+.boutique-story-footer { margin: 0; color: #edd3e0; font-size: 12px; line-height: 1.8; letter-spacing: 2.4px; }
+@media (max-width: 1100px) and (min-width: 901px) {
+  .boutique-story { padding-inline: 30px; }
+  .boutique-wordmark { gap: 10px; letter-spacing: 2px; }
+  .boutique-story h2 { font-size: 46px; }
+}
+@media (max-width: 900px) {
+  .login-pf body.boutique-split-layout { display: block; }
+  .boutique-story { display: none; }
+  .boutique-split-layout > .login-pf-page { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100dvh; padding: 32px 24px; }
+  .boutique-mobile-brand { display: flex; align-items: center; gap: 8px; color: var(--boutique-ink); font-size: 20px; letter-spacing: 0; }
+  .boutique-mobile-brand svg { width: 30px; height: 30px; color: var(--boutique-primary); }
+}
+@media (max-width: 420px) {
+  .boutique-split-layout > .login-pf-page { padding-inline: 20px; }
+  #kc-page-title { font-size: 28px; }
+}

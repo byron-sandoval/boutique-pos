@@ -1,0 +1,21 @@
+.business-dialog.cliente-form-dialog { width: min(520px, calc(100vw - 24px)); }
+.cliente-form-dialog .business-dialog-heading { padding: 12px 16px 8px; }
+.cliente-form-dialog .business-dialog-heading h2 { font-size: 17px; }
+.cliente-form-dialog .business-dialog-heading p { margin-top: 4px; line-height: 1.4; }
+.cliente-form-dialog .business-form { padding: 10px 16px 12px; }
+.cliente-form-dialog .business-form fieldset { margin-block: 10px; }
+.cliente-form-dialog .business-fields { gap: 8px 12px; }
+.cliente-form-dialog .business-fields label { gap: 4px; }
+.business-dialog.cliente-form-dialog input { padding-block: 6px; }
+.cliente-form-dialog .business-form-actions { gap: 8px; padding-top: 10px; }
+.business-dialog.cliente-estado-dialog { width: min(440px, calc(100vw - 24px)); }
+.cliente-estado-dialog .business-dialog-heading { padding: 12px 16px 10px; }
+.cliente-estado-dialog .business-dialog-heading h2 { font-size: 17px; }
+.cliente-estado-dialog .business-dialog-heading p { margin-top: 3px; }
+.cliente-estado-dialog .business-state-body { padding: 14px 16px; font-size: 12px; line-height: 1.5; }
+.cliente-estado-dialog .business-state-body > p { margin-bottom: 14px; }
+.cliente-estado-dialog .business-form-actions { gap: 8px; padding-top: 12px; }
+.clientes-busqueda { display: flex; align-items: center; gap: 10px; width: min(100%, 480px); box-sizing: border-box; margin-bottom: 16px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); }
+.clientes-busqueda > svg { flex-shrink: 0; color: var(--primary); }
+.clientes-busqueda input { width: 100%; min-width: 0; border: 0; outline: none; background: transparent; color: var(--panel-text); font: inherit; }
+.clientes-busqueda:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }

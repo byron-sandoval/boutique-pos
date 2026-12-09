@@ -1,0 +1,140 @@
+import { PanelLink } from '@/routes/PanelLink'
+import { useCallback, useState } from 'react'
+import type { ReactNode } from 'react'
+import { ArrowRight, ArrowUpRight, UsersRound, ReceiptText, ShoppingCart, Wallet } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { useRemote } from '@/features/empresa/hooks'
+import { SalesChart } from './SalesChart'
+import { TopProducts } from './TopProducts'
+import { cargarResumenInicio, desplazarFecha, fechaActual, formatMoney } from './data'
+import type { CategoriaInicio, EstadoVenta } from './data'
+import './dashboard.css'
+
+function SummaryCard({ title, description, icon: Icon, children, className = '', mostrarLinea = false, footer }: {
+  title: string
+  description: string
+  icon: LucideIcon
+  children: ReactNode
+  className?: string
+  mostrarLinea?: boolean
+  footer?: ReactNode
+}) {
+  return <Card className={`metric-card ${className}`}>
+    <div className="metric-heading">
+      <span className="metric-icon"><Icon size={22} aria-hidden="true" /></span>
+      <div className="metric-copy"><h2>{title}</h2></div>
+    </div>
+    <strong className="metric-value">{children}</strong>
+    <p className="metric-description">{description}</p>
+    {footer ?? (mostrarLinea && <svg className="metric-trend" viewBox="0 0 77 26" aria-hidden="true">
+      <polyline points="1,22 16,17 30,20 45,10 59,13 75,5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="miter" />
+    </svg>)}
+  </Card>
+}
+
+const filtros = [['COMPLETADA', 'Todas las ventas'], ['ANULADA', 'Anuladas']] as const
+const metodos = { EFECTIVO: 'Efectivo', TARJETA: 'Tarjeta', TRANSFERENCIA: 'Transferencia' }
+const fechaVenta = new Intl.DateTimeFormat('es-NI', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Managua' })
+
+export function DashboardPage() {
+  const [filter, setFilter] = useState<EstadoVenta>('COMPLETADA')
+  const [range] = useState(() => {
+    const end = fechaActual()
+    return { start: desplazarFecha(end, -6).toISOString().slice(0, 10), end }
+  })
+  const cargar = useCallback((signal: AbortSignal) => cargarResumenInicio(range, filter, signal), [range, filter])
+  const { result, reload } = useRemote(cargar)
+  const datos = result.status === 'ready' ? result.data : undefined
+  const sales = datos?.recientes.slice(0, 5)
+
+  return <div className="dashboard-page">
+    {result.status === 'loading' && <p role="status" className="dashboard-estado">Cargando resumen…</p>}
+    {result.status === 'error' && <div className="dashboard-estado">
+      <p role="alert" className="notice error">{result.message}</p>
+      <Button variant="outline" onClick={reload}>Reintentar</Button>
+    </div>}
+
+    <div className="metrics-grid" aria-label="Indicadores de ventas">
+      <SummaryCard title="Ventas del mes" description="Total vendido este mes" icon={Wallet} mostrarLinea>
+        {datos ? formatMoney(datos.ventasMes) : '—'}
+      </SummaryCard>
+      <SummaryCard title="Ventas del día" description="Total vendido hoy" icon={ShoppingCart} mostrarLinea>
+        {datos ? formatMoney(datos.ventasDia) : '—'}
+      </SummaryCard>
+      <SummaryCard title="Facturas del día" description="Facturas emitidas hoy" icon={ReceiptText} className="metric-invoices">
+        {datos?.facturasDia ?? '—'}<small>facturas</small>
+      </SummaryCard>
+      <SummaryCard title="Clientes activos" description="Clientes registrados y activos" icon={UsersRound} className="metric-clients"
+        footer={<PanelLink className="metric-stock-link" href="/clientes">Ver clientes <ArrowRight size={14} /></PanelLink>}>
+        {datos?.clientesActivos ?? '—'}<small>clientes</small>
+      </SummaryCard>
+    </div>
+
+    <div className="dashboard-main-grid">
+      <Card className="revenue-card"><SalesChart series={datos?.series} hoy={datos?.hoy ?? range.end} /></Card>
+      <TopProducts productos={datos?.productos} />
+    </div>
+
+    <div className="dashboard-bottom-grid">
+      <Card className="recent-sales-card"><div className="card-heading"><div><h2>Ventas recientes</h2></div><PanelLink href="/ventas" className="text-link">Ver todas <ArrowUpRight size={15} /></PanelLink></div>
+        <div className="sales-tabs" aria-label="Filtrar ventas por estado">
+          {filtros.map(([value, label]) => <Button key={value} variant="ghost" className={filter === value ? 'tab-active' : ''}
+            aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</Button>)}
+        </div>
+        {sales?.length === 0 && <p className="dashboard-empty">No hay ventas para este rango y estado.</p>}
+        {!!sales?.length && <div className="table-scroll">
+          <table className="sales-table">
+            <thead><tr><th>Factura</th><th>Vendedor</th><th>Fecha</th><th>Método</th><th>Estado</th><th className="text-right">Total</th></tr></thead>
+            <tbody>{sales.map(sale => {
+              const anulada = sale.estado === 'ANULADA'
+              return <tr key={sale.id}>
+                <td className="recent-sale-invoice">{sale.numeroFactura}</td>
+                <td>{sale.registradoPor || '—'}</td>
+                <td className="nowrap">{fechaVenta.format(new Date(sale.fecha))}</td><td>{metodos[sale.metodoPago]}</td>
+                <td><span className={`status-badge ${anulada ? 'cancelled' : ''}`}>{anulada ? 'Anulada' : 'Completada'}</span></td>
+                <td className="sale-total">{formatMoney(sale.total)}</td>
+              </tr>
+            })}</tbody>
+          </table>
+        </div>}
+        <div className="table-footnote"><span>{sales ? `${sales.length} mostradas` : '—'}</span><span>Moneda base: NIO</span></div>
+      </Card>
+      <div className="right-column"><VentasPorCategoria categorias={datos?.categorias} /></div>
+    </div>
+  </div>
+}
+
+const colores = ['#7c3aed', '#22c55e', '#2563eb', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899', '#84cc16']
+const porcentaje = new Intl.NumberFormat('es-NI', { style: 'percent', maximumFractionDigits: 1 })
+
+function VentasPorCategoria({ categorias }: { categorias?: CategoriaInicio[] }) {
+  const total = categorias?.reduce((suma, categoria) => suma + categoria.importe, 0) ?? 0
+  const segmentos: (CategoriaInicio & { proporcion: number; color: string; tramo: string })[] = []
+  let avance = 0
+  for (const categoria of categorias ?? []) {
+    if (categoria.importe <= 0) continue
+    const proporcion = categoria.importe / total
+    const color = colores[segmentos.length % colores.length]
+    const inicio = avance
+    avance += proporcion * 100
+    segmentos.push({ ...categoria, proporcion, color, tramo: `${color} ${inicio}% ${avance}%` })
+  }
+
+  return <Card className="category-card">
+    <div className="card-heading"><div><h2>Ventas por categoría</h2><p>Mes actual · sin IVA</p></div></div>
+    <div className="donut-layout">
+      <div className="category-donut" aria-hidden="true" style={{
+        background: segmentos.length ? `conic-gradient(${segmentos.map(segmento => segmento.tramo).join(', ')})` : 'var(--muted)',
+      }}><div><span>Total</span><strong>{total > 0 ? 100 : 0}<span>%</span></strong></div></div>
+      {categorias && !segmentos.length && <p>No hay ventas por categoría este mes.</p>}
+      {!!segmentos.length && <div className="category-legend">
+        {segmentos.map(segmento => <div key={segmento.id}>
+          <span><i className="legend-dot" style={{ backgroundColor: segmento.color }} />{segmento.nombre}</span>
+          <strong>{porcentaje.format(segmento.proporcion)}</strong>
+        </div>)}
+      </div>}
+    </div>
+  </Card>
+}

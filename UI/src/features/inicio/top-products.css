@@ -1,0 +1,27 @@
+.bestsellers-card { align-self: stretch; }
+.top-products-heading { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.top-products-heading > svg { flex-shrink: 0; color: #9c4e75; }
+.top-products-link { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: 11px; white-space: nowrap; }
+.top-products-list { display: grid; list-style: none; padding: 12px 18px 16px; margin: 0; }
+.top-products-list > li { min-width: 0; }
+.top-products-list > li + li { border-top: 1px solid var(--border); }
+.top-product-card { display: grid; grid-template-columns: 20px 52px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-width: 0; padding: 10px 0; }
+.top-product-rank { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 11px; font-weight: 650; color: #312a24; }
+.rank-1 { background: #f0d57d; }.rank-2 { background: #dce1e5; }.rank-3 { background: #cfa586; }
+.top-product-media { display: grid; place-items: center; width: 52px; height: 48px; overflow: hidden; border-radius: 8px; background: #f7f5f7; color: var(--panel-text-muted); }
+.top-product-media img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+.top-product-details { min-width: 0; }
+.top-product-details h3 { margin: 0; color: var(--panel-text); font-size: 12px; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+.top-product-details p { margin: 3px 0 0; color: var(--panel-text-secondary); font-size: 11px; }
+.top-product-amount { margin: 0; padding: 5px 8px; border-radius: 6px; background: #f4e2ee; color: #8a4770; font-size: 11px; font-weight: 650; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dark .top-products-heading > svg { color: #dda3c4; }
+.dark .top-product-media { background: #29242d; }
+.dark .top-product-amount { background: #9c4e75; color: #fff0f9; }
+@media (min-width: 1081px) and (max-width: 1240px), (max-width: 380px) {
+  .bestsellers-card .card-heading { flex-wrap: wrap; gap: 8px; }
+  .top-products-list { padding-inline: 12px; }
+  .top-product-card { grid-template-columns: 18px 42px minmax(0, 1fr); gap: 6px 8px; }
+  .top-product-rank, .top-product-media { grid-row: span 2; }
+  .top-product-media { width: 42px; height: 44px; }
+  .top-product-amount { grid-column: 3; justify-self: start; padding: 3px 6px; }
+}

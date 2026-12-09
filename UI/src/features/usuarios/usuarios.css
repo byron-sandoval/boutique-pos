@@ -1,0 +1,24 @@
+.business-dialog.usuario-form-dialog { width: min(560px, calc(100vw - 24px)); }
+.business-dialog.usuario-password-dialog { width: min(440px, calc(100vw - 24px)); }
+.usuario-password-ayuda { margin: 0 0 12px; color: var(--panel-text-secondary); font-size: 13px; line-height: 1.5; }
+.usuario-form-dialog .business-dialog-heading, .usuario-estado-dialog .business-dialog-heading { padding: 12px 16px 10px; }
+.usuario-form-dialog .business-dialog-heading h2, .usuario-estado-dialog .business-dialog-heading h2 { font-size: 17px; }
+.usuario-form-dialog .business-dialog-heading p, .usuario-estado-dialog .business-dialog-heading p { margin-top: 3px; }
+.usuario-form-dialog .business-form { padding: 10px 16px 12px; }
+.usuario-form-dialog .business-form fieldset { margin-block: 10px; }
+.usuario-form-dialog .business-fields { gap: 8px 12px; }
+.usuario-form-dialog .business-fields label { gap: 4px; }
+.business-dialog.usuario-form-dialog :is(input, select) { padding-block: 6px; }
+.usuario-form-dialog input[readonly] { background: var(--muted); }
+.usuario-form-dialog .business-form-actions, .usuario-estado-dialog .business-form-actions { padding-top: 12px; gap: 8px; }
+.business-dialog.usuario-estado-dialog { width: min(440px, calc(100vw - 24px)); }
+.usuario-estado-dialog .business-state-body { padding: 14px 16px; font-size: 12px; line-height: 1.5; }
+.usuario-estado-dialog .business-state-body > p { margin-bottom: 14px; }
+.business-table-actions [data-table-action="password"] { --business-action-color: #3b82f6; }
+.dark .business-table-actions [data-table-action="password"] { --business-action-color: #60a5fa; }
+.business-table-actions .usuario-estado-bloqueado:disabled {
+  background: var(--muted);
+  border-color: var(--border);
+  color: var(--muted-foreground);
+  opacity: .65;
+}
