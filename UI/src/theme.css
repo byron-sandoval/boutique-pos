@@ -103,8 +103,8 @@
   border-color: var(--border);
   color: var(--panel-text);
 }
-:root.dark :is(.clientes-busqueda, .venta-busqueda) { background: var(--panel-input-background); border-color: var(--border); }
-:root.dark :is(.text-primary, .venta-producto-datos b, .venta-cambiar-cliente, .clientes-busqueda > svg, .venta-busqueda > svg) { color: var(--accent-foreground); }
+:root.dark :is(.clientes-busqueda, .business-busqueda, .venta-busqueda) { background: var(--panel-input-background); border-color: var(--border); }
+:root.dark :is(.text-primary, .venta-producto-datos b, .venta-cambiar-cliente, .clientes-busqueda > svg, .business-busqueda > svg, .venta-busqueda > svg) { color: var(--accent-foreground); }
 :root.dark .business-section-heading .business-symbol { color: var(--accent-foreground); }
 
 @media (min-width: 801px) {.sidebar-collapsed .desktop-sidebar .theme-label, .sidebar-collapsed .desktop-sidebar .theme-track { display: none; }.sidebar-collapsed .desktop-sidebar .theme-toggle { width: 44px; height: 44px; padding: 0; margin-inline: auto; justify-content: center; }
